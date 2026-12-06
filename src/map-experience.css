@@ -1,0 +1,67 @@
+.app .map-sheet.floating-search-sheet {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  padding: 0;
+  height: 154px;
+  min-height: 0;
+  max-height: calc(100dvh - 130px - env(safe-area-inset-top));
+  border: 1px solid var(--ui-border);
+  border-radius: 24px;
+  box-shadow: 0 8px 36px #0003;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.app .floating-search-sheet.is-expanded { height: min(58dvh, 590px); }
+.app .floating-search-sheet.is-collapsed { height: 68px; }
+.map-sheet-handle { position: relative; width: 100%; flex: 0 0 42px; min-height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; touch-action: none; user-select: none; cursor: grab; color: var(--muted-ink); }
+.map-sheet-handle:active { cursor: grabbing; }
+.map-sheet-grip { width: 32px; height: 4px; background: var(--ui-border); border-radius: 6px; }
+.map-sheet-handle-label { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: calc(0.625rem * var(--font-scale, 1)); line-height: calc(1rem * var(--font-scale, 1)); }
+.is-collapsed .map-sheet-handle { flex-basis: 100%; color: var(--ink); }
+.is-collapsed .map-sheet-handle-label { font-size: calc(0.875rem * var(--font-scale, 1)); line-height: calc(1.5rem * var(--font-scale, 1)); gap: 10px; }
+.map-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 18px; flex: 1; }
+.map-sheet-body[hidden] { display: none; }
+.map-sheet-body > h2 { font-size: calc(1.25rem * var(--font-scale, 1)); font-weight: 600; margin: 20px 0; }
+.app[data-simple='true'] .floating-search-sheet:not(.is-collapsed) { height: min(58dvh, 590px); }
+.app[data-simple='true'] .map-sheet-handle-label { font-size: calc(0.8125rem * var(--font-scale, 1)); }
+.app .floating-search-sheet .location-search-status { font-size: calc(0.6875rem * var(--font-scale, 1)); line-height: calc(1rem * var(--font-scale, 1)); margin-top: 7px; }
+.app .floating-search-sheet .search { height: 54px; padding: 10px 12px; gap: 10px; }
+.app .floating-search-sheet .search input::placeholder { color: var(--muted-ink); }
+.app .map-location-summary:is(.location-insecure, .location-policy-blocked) { border-color: #986419; }
+.location-diagnostics { padding: 12px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--surface-alt); color: var(--ink); }
+.location-diagnostics summary { cursor: pointer; font-size: calc(0.875rem * var(--font-scale, 1)); font-weight: 600; min-height: 30px; }
+.location-diagnostics dl { margin: 10px 0; display: grid; gap: 10px; font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.125rem * var(--font-scale, 1)); }
+.location-diagnostics dl > div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--ui-border); padding-bottom: 7px; }
+.location-diagnostics dt { flex: 1; color: var(--muted-ink); }
+.location-diagnostics dd { flex: 1; text-align: right; overflow-wrap: anywhere; font-weight: 600; }
+.app .location-diagnostics p { font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.1875rem * var(--font-scale, 1)); margin: 10px 0; }
+.app .location-diagnostics .secondary { font-size: calc(0.8125rem * var(--font-scale, 1)); gap: 7px; }
+.place-gallery { width: 100%; min-width: 0; }
+.gallery-viewport { position: relative; height: clamp(190px, 28dvh, 300px); border-radius: 18px; overflow: hidden; background: var(--surface-alt); touch-action: pan-y; }
+.gallery-viewport > img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-viewport > button { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #121212; box-shadow: 0 2px 14px #0004; }
+.gallery-prev { left: 10px; }
+.gallery-next { right: 10px; }
+.gallery-count { position: absolute; bottom: 10px; right: 12px; border-radius: 20px; padding: 4px 10px; background: #171717d9; color: white; font-size: calc(0.6875rem * var(--font-scale, 1)); line-height: calc(1.125rem * var(--font-scale, 1)); font-variant-numeric: tabular-nums; }
+.gallery-thumbnails { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 3px 3px; }
+.gallery-thumbnails button { width: 64px; height: 50px; flex: 0 0 64px; padding: 3px; border: 2px solid transparent; border-radius: 10px; }
+.gallery-thumbnails button[aria-current='true'] { border-color: var(--ui-accent); }
+.gallery-thumbnails img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
+.app .place-gallery figcaption p { font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.125rem * var(--font-scale, 1)); margin: 8px 0 3px; color: var(--ink); }
+.place-gallery figcaption :is(a, small) { display: block; color: var(--muted-ink); font-size: calc(0.625rem * var(--font-scale, 1)); line-height: calc(1rem * var(--font-scale, 1)); margin-top: 3px; }
+.place-gallery figcaption a { text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
+.gallery-missing { height: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 24px 60px; text-align: center; font-size: calc(0.8125rem * var(--font-scale, 1)); color: var(--muted-ink); }
+.gallery-load { gap: 8px; }
+.campaign-venues-list .venue-thumbnail { width: 58px; height: 58px; flex: 0 0 58px; object-fit: cover; border-radius: 12px; }
+.route-transport-modes small { display: block; font-size: calc(0.5625rem * var(--font-scale, 1)); line-height: calc(0.8125rem * var(--font-scale, 1)); color: var(--muted-ink); }
+.app .toast { pointer-events: none; }
+.app[data-contrast='high'] :is(.gallery-viewport, .gallery-thumbnails button[aria-current='true']) { border: 2px solid var(--ink); }
+@media (min-width: 720px) {
+  .app .map-sheet.floating-search-sheet { left: auto; right: 24px; width: 380px; }
+  .app .floating-search-sheet.is-expanded { height: min(70dvh, 640px); max-height: calc(100dvh - 130px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-motion='normal'] .floating-search-sheet { transition: height 280ms cubic-bezier(.22, 1, .36, 1); }
+}

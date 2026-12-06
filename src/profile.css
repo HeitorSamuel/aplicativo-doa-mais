@@ -1,0 +1,118 @@
+/* Self-profile: optional user photo, donor highlights and the richer profile form. */
+.app[data-theme] .avatar-empty {
+  display: inline-grid; place-items: center; vertical-align: middle; border-radius: 50%;
+  background: var(--surface-alt); color: var(--muted-ink); border: 1px solid var(--ui-border);
+}
+.app[data-theme] .avatar-empty svg { width: 54%; height: 54%; stroke-width: 1.6; color: var(--muted-ink); }
+.profile-avatar-button { display: inline-block; border-radius: 50%; }
+
+.avatar-picker { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.avatar-picker.is-compact { margin-top: 12px; gap: 4px; }
+.avatar-picker-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
+.app[data-theme] :is(.avatar-upload, .avatar-remove) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  padding: 9px 14px; cursor: pointer; font-size: calc(.875rem * var(--font-scale, 1)); line-height: 1.4;
+}
+.app[data-theme] .avatar-upload:focus-within { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+.app[data-theme] .avatar-picker-status { font-size: calc(.75rem * var(--font-scale, 1)); line-height: 1.5; color: var(--muted-ink); text-align: center; }
+.app[data-theme] .avatar-picker-status:empty { display: none; }
+.app[data-theme] .avatar-picker-status.has-error { color: var(--ui-accent); }
+
+.app[data-theme] .profile-place { color: var(--muted-ink); font-size: calc(.9375rem * var(--font-scale, 1)); line-height: 1.5; }
+.app[data-theme] .profile-bio { max-width: 36rem; margin: 6px auto 0; font-size: calc(.9375rem * var(--font-scale, 1)); line-height: 1.55; overflow-wrap: anywhere; }
+
+.profile-highlights {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px; width: 100%; margin-top: 16px;
+}
+.app[data-theme] .profile-highlight {
+  display: grid; align-content: start; gap: 6px; min-width: 0; padding: 14px; text-align: left;
+  background: var(--surface-alt); border: 1px solid var(--ui-border); border-radius: 16px; color: var(--ink);
+}
+.app[data-theme] .profile-highlight-label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: calc(.75rem * var(--font-scale, 1)); line-height: 1.5; color: var(--muted-ink); }
+.app[data-theme] .profile-highlight small { font-size: calc(.75rem * var(--font-scale, 1)); line-height: 1.5; color: var(--muted-ink); }
+.app[data-theme] .blood-type-highlight strong {
+  font-family: 'Inter:Extra Bold', sans-serif; font-weight: 800; color: var(--ui-accent);
+  font-size: calc(2.25rem * var(--font-scale, 1)); line-height: 1.1;
+}
+.app[data-theme] .blood-type-highlight strong.is-empty { font-size: calc(1.25rem * var(--font-scale, 1)); line-height: 1.4; text-decoration: underline; }
+.donation-counter { container: donation-counter / inline-size; font-size: calc(1.75rem * var(--font-scale, 1)); }
+.donation-counter-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.app[data-theme] .donation-counter-controls strong { flex: 1; text-align: center; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.app[data-theme] .donation-counter-controls button {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px;
+  border: 1px solid var(--ui-border); border-radius: 12px; background: var(--surface); color: var(--ui-accent);
+}
+.app[data-theme] .donation-counter-controls button:disabled { opacity: .45; cursor: not-allowed; }
+/* Two 44px targets, two gaps, and enough space for the largest count. */
+@container donation-counter (width < calc(104px + 5ch)) {
+  .donation-counter-controls { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); justify-items: center; }
+  .donation-counter-controls strong { grid-area: 1 / 1 / auto / -1; }
+}
+
+.public-field-options { display: grid; gap: 12px; min-width: 0; border-top: 1px solid var(--ui-border); padding-top: 14px; }
+.public-field-options legend { font-weight: 600; margin-bottom: 4px; }
+.public-field-options:disabled { opacity: .55; }
+.app[data-theme] .public-profile :is(.profile-place, .profile-bio) { margin: -8px 0 0; }
+
+/* Shared editor (profile dialog and second signup step). */
+.profile-editor { display: grid; gap: 18px; min-width: 0; }
+.profile-editor-section { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--ui-border); padding-top: 14px; }
+.profile-editor-section > legend, .choice-group > legend { font-weight: 600; margin-bottom: 8px; max-width: 100%; }
+.profile-editor-section > label { margin-top: 4px; overflow-wrap: anywhere; }
+.app[data-theme] .profile-editor-note { font-size: calc(.75rem * var(--font-scale, 1)); line-height: 1.5; color: var(--muted-ink); margin-top: 4px; }
+.choice-group { min-width: 0; margin-top: 4px; }
+.choice-group > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.app[data-theme] .choice-group label {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 12px; cursor: pointer;
+  border: 1px solid var(--ui-border); border-radius: 10px; font-size: calc(.875rem * var(--font-scale, 1)); line-height: 1.4;
+}
+.app[data-theme] .choice-group label:has(input:checked) { border-color: var(--ui-accent); background: var(--notice-bg); }
+.app[data-theme] .choice-group input[type='radio'] {
+  width: 18px; height: 18px; padding: 0; margin: 0; flex: 0 0 18px; border: 0; background: none; accent-color: #cc1114;
+}
+
+.signup-step { font-size: calc(.75rem * var(--font-scale, 1)); line-height: 1.5; text-align: center; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; color: #b8bdc5; }
+.app:is([data-theme='dark'], [data-contrast='high']) .signup-step { color: var(--muted-ink); }
+
+/* The signup panel stays dark in the light theme, like the original auth form. */
+.app[data-theme] .signup-profile {
+  --form-ink: var(--ink); --form-muted: var(--muted-ink); --form-field: var(--surface-alt);
+  --form-border: var(--ui-border); --form-chosen: var(--notice-bg); --form-accent: var(--ui-accent);
+  min-height: 0; color: var(--form-ink);
+}
+.app[data-theme='light'][data-contrast='normal'] .signup-profile {
+  --form-ink: #f5f5f5; --form-muted: #b8bdc5; --form-field: #111;
+  --form-border: #2b2b2b; --form-chosen: #2a1213; --form-accent: #ff9a9e;
+}
+.app[data-theme] .signup-profile :is(legend, label, h1, span) { color: var(--form-ink); }
+.app[data-theme] .signup-profile .signup-profile-intro { text-align: center; }
+.app[data-theme] .signup-profile .signup-profile-intro h1 { margin-bottom: 8px; }
+.app[data-theme] .signup-profile .signup-profile-intro > p:last-child,
+.app[data-theme] .signup-profile :is(.profile-editor-note, .avatar-picker-status) { color: var(--form-muted); font-size: calc(.8125rem * var(--font-scale, 1)); line-height: 1.5; }
+.app[data-theme] .signup-profile .avatar-picker-status.has-error,
+.app[data-theme] .signup-profile .profile-form-error { color: var(--form-accent); }
+.app[data-theme] .signup-profile .profile-editor-section { border-color: var(--form-border); }
+.app[data-theme] .signup-profile :is(input:not([type='radio'], [type='file']), select) {
+  width: 100%; min-height: 48px; padding: 12px; border-radius: 8px;
+  background: var(--form-field); color: var(--form-ink); border: 1.5px solid var(--form-border);
+  font-size: calc(1rem * var(--font-scale, 1));
+}
+.app[data-theme] .signup-profile input::placeholder { color: var(--form-muted); opacity: 1; }
+.app[data-theme] .signup-profile input[type='date'] { color-scheme: dark; }
+.app:is([data-theme='light']):not([data-contrast='normal']) .signup-profile input[type='date'] { color-scheme: light; }
+.app[data-theme] .signup-profile :is(input:not([type='radio'], [type='file']), select):focus-visible { outline: 3px solid var(--form-accent); outline-offset: 2px; }
+.app[data-theme] .signup-profile :is(.choice-group label, .secondary) { border-color: var(--form-border); background: var(--form-field); color: var(--form-ink); }
+.app[data-theme] .signup-profile .choice-group label:has(input:checked) { border-color: var(--form-accent); background: var(--form-chosen); }
+.app[data-theme] .signup-profile .avatar-empty { background: var(--form-field); border-color: var(--form-border); }
+.signup-profile-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.app[data-theme] .signup-profile-footer .text-link { min-height: 44px; color: var(--form-muted); text-decoration: underline; }
+
+@media (max-width: 719px) {
+  .onboarding:has(.signup-profile) .donation-illustration { display: none; }
+  .app[data-theme] .onboarding .signup-profile { margin-top: 0; }
+}
+
+/* Six history facts: two compact columns on phones, one column only when space is genuinely tight. */
+.app[data-theme] .donor-history dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+.app[data-theme] .donor-history dd { font-size: calc(1.0625rem * var(--font-scale, 1)); }

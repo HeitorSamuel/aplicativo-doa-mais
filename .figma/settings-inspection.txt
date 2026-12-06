@@ -1,0 +1,1433 @@
+# figma-make-app
+
+React + Vite + Tailwind CSS project running inside Figma Make.
+
+## Development Server
+
+A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+
+- Preview URL: The user can access the running app through the preview panel
+- Hot reload: Changes to source files are reflected immediately
+
+## Project Structure
+
+This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+
+- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
+- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
+- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
+- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
+- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
+- `.mise.toml` - Toolchain versions for Node.js and pnpm
+
+## Dependencies
+
+- Runtime: React 19 and React DOM 19
+- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
+- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
+- Formatting: oxfmt
+
+## Styling
+
+This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
+
+`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+
+Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
+{
+  "name": "figma-make-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "format": "oxfmt"
+  },
+  "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.67.0",
+    "maplibre-gl": "^6.16.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/leaflet": "^1.9.22",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "oxfmt": "^0.2.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.0.5"
+  }
+}
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
+import { MapPin } from "lucide-react"
+import {
+  centers,
+  DEFAULT_ORIGIN,
+  findRecifeOrigins,
+  nearestCenters,
+  normalizeLocation,
+  type SearchLocation,
+} from "./lib/recife"
+import CampaignGroup from "./components/CampaignGroup"
+import RoutePlanner from "./components/RoutePlanner"
+import { googleMapsRouteUrl, type DrivingRoute } from "./lib/routing"
+import {
+  appendGroupMessage,
+  campaigns,
+  changeJoinStatus,
+  createSampleMessages,
+  participantCount,
+  type Campaign,
+  type GroupMessage,
+  type JoinAction,
+  type JoinStatus,
+} from "./lib/campaigns"
+
+const assets = "/assets"
+const RecifeMap = lazy(() => import("./components/RecifeMap"))
+const questions = [
+  "Eu consigo marcar uma visita pelo app?",
+  "O Doa+ faz parte do Hemope?",
+  "O Doa+ é uma iniciativa da prefeitura de Recife?",
+  "Eu consigo marcar uma visita pelo app?",
+  "O Doa+ faz parte do Hemope?",
+  "O Doa+ é uma iniciativa da prefeitura de Recife?",
+]
+const answers = [
+  "Neste protótipo não é possível agendar uma visita. Consulte o hemocentro antes de ir doar.",
+  "Este é um protótipo do Doa+. Não há vínculo institucional confirmado com o Hemope.",
+  "Este é um protótipo. Não há vínculo confirmado com a Prefeitura do Recife.",
+]
+type Page = "splash" | "welcome" | "signup" | "login" | "map" | "faq" | "profile" | "community" | "campaign-group"
+function Image({
+  file,
+  alt = "",
+  className = "",
+}: {
+  file: string
+  alt?: string
+  className?: string
+}) {
+  return <img src={`${assets}/${file}`} alt={alt} className={className} />
+}
+function Logo({
+  variant = "header",
+}: {
+  variant?: "splash" | "welcome" | "map" | "header"
+}) {
+  const config = {
+    splash: ["f31db.svg", "1cfc6.svg", "62cbf.svg", "82788.svg", "19d79.svg"],
+    welcome: ["c093f.svg", "74641.svg", "0fbb3.svg", "6a49d.svg", "75b6d.svg"],
+    map: ["f6e55.svg", "d4bad.svg", "28ff1.svg", "a2d85.svg", "c31ed.svg"],
+    header: ["7419b.svg", "104ef.svg", "84b64.svg", "93a44.svg", "8f9d3.svg"],
+  }[variant]
+  return (
+    <span className={`logo logo-${variant}`} role="img" aria-label="Doa+">
+      <Image file={config[0]} className="logo-cross" />
+      <Image file={config[1]} className="logo-d" />
+      <Image file={config[2]} className="logo-a" />
+      <Image file={config[3]} className="logo-plus" />
+      <Image file={config[4]} className="logo-o" />
+      <span className="logo-text">doa+</span>
+    </span>
+  )
+}
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string
+  children: ReactNode
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="modal"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="modal-heading">
+        <h2>{title}</h2>
+        <button onClick={onClose} aria-label="Fechar">
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+function Search({
+  value,
+  onChange,
+  onFocus,
+  onSubmit,
+  onClear,
+  busy = false,
+  inputRef,
+}: {
+  value: string
+  onChange: (value: string) => void
+  onFocus?: () => void
+  onSubmit?: () => void
+  onClear?: () => void
+  busy?: boolean
+  inputRef?: RefObject<HTMLInputElement | null>
+}) {
+  return (
+    <form
+      className="search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSubmit?.()
+      }}
+    >
+      {onSubmit ? (
+        <button
+          type="submit"
+          className="search-submit"
+          aria-label="Buscar local em Recife"
+          disabled={busy}
+        >
+          <Image file="d337b.svg" />
+        </button>
+      )}
+    </form>
+  )
+}
+export default function App() {
+  const [page, setPage] = useState<Page>("splash")
+  const [history, setHistory] = useState<Page[]>([])
+  const [expanded, setExpanded] = useState(false)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [routeTarget, setRouteTarget] = useState<number | null>(null)
+  const [routePreview, setRoutePreview] = useState<DrivingRoute | null>(null)
+  const [routeOrigin, setRouteOrigin] = useState<SearchLocation | null>(null)
+  const [routeFitKey, setRouteFitKey] = useState(0)
+  const [query, setQuery] = useState("")
+  const [searchLocation, setSearchLocation] = useState<SearchLocation | null>(
+    null,
+  )
+  const [searchResults, setSearchResults] = useState<SearchLocation[]>([])
+  const mainSearchInput = useRef<HTMLInputElement>(null)
+  const [searchError, setSearchError] = useState("")
+  const [searching, setSearching] = useState(false)
+  const [mapResetKey, setMapResetKey] = useState(0)
+  const [panelHeight, setPanelHeight] = useState(110)
+  const panel = useRef<HTMLElement>(null)
+  const searchController = useRef<AbortController | null>(null)
+  const searchSequence = useRef(0)
+  const [email, setEmail] = useState("")
+  const [name, setName] = useState("Henrique Leite")
+  const [bloodType, setBloodType] = useState("")
+  const [publicProfile, setPublicProfile] = useState(true)
+  const [saved, setSaved] = useState<number[]>([])
+  const [savedCampaigns, setSavedCampaigns] = useState<number[]>([])
+  const [memberships, setMemberships] = useState<Record<number, JoinStatus>>({})
+  const [groupMessages, setGroupMessages] =
+    useState<Record<number, GroupMessage[]>>(() =>
+      Object.fromEntries(
+        campaigns.map((campaign) => [
+          campaign.id,
+          createSampleMessages(campaign),
+        ]),
+      ),
+    )
+  const [openQuestion, setOpenQuestion] = useState<number | null>(null)
+  const [modal, setModal] = useState<string | null>(null)
+  const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null)
+  const [pending, setPending] = useState<{
+    name: string
+    address: string
+    description: string
+  }[]>([])
+  const [daoMessages, setDaoMessages] = useState<string[]>([])
+  const [message, setMessage] = useState("")
+  const [notice, setNotice] = useState("")
+  useEffect(() => {
+    searchSequence.current++
+    searchController.current?.abort()
+    setSearching(false)
+    setSearchError("")
+    setSearchLocation(null)
+    setSearchResults([])
+    return () => searchController.current?.abort()
+  }, [query, page])
+  useEffect(() => {
+    if (page !== "map" || !panel.current) return
+    const observer = new ResizeObserver(([entry]) =>
+      setPanelHeight(entry.target.getBoundingClientRect().height),
+    )
+    observer.observe(panel.current)
+    return () => observer.disconnect()
+  }, [page, routeTarget])
+  useEffect(() => {
+    if (page === "map") return
+    setRouteTarget(null)
+    setRoutePreview(null)
+    setRouteOrigin(null)
+  }, [page])
+  const go = (next: Page) => {
+    setHistory((h) => [...h, page])
+    setPage(next)
+    setQuery("")
+    window.scrollTo(0, 0)
+  }
+  const back = () => {
+    setPage(history.at(-1) ?? "map")
+    setHistory((h) => h.slice(0, -1))
+    setQuery("")
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    if (page !== "splash") return
+    const timer = window.setTimeout(() => setPage("welcome"), 1800)
+    return () => window.clearTimeout(timer)
+  }, [page])
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(""), 4000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  const toggle = (values: number[], value: number) =>
+    values.includes(value)
+      ? values.filter((v) => v !== value)
+      : [...values, value]
+  const selectCenter = (index: number) => {
+    setSelected(index)
+    setExpanded(true)
+  }
+  const closeModal = () => {
+    setModal(null)
+    setMessage("")
+  }
+  const openRoute = (index: number) => {
+    setRouteOrigin(routeTarget === null ? searchLocation : routeOrigin)
+    setRoutePreview(null)
+    setRouteTarget(index)
+    setSelected(index)
+    setExpanded(false)
+    closeModal()
+  }
+  const closeRoute = () => {
+    setRouteTarget(null)
+    setRoutePreview(null)
+    setRouteOrigin(null)
+    setExpanded(true)
+    if (!searchLocation) setMapResetKey((key) => key + 1)
+  }
+  const updateMembership = (campaignId: number, action: JoinAction) => {
+    setMemberships((current) => ({
+      ...current,
+      [campaignId]: changeJoinStatus(
+        current[campaignId] ?? "not-requested",
+        action,
+      ),
+    }))
+  }
+  const openCampaignGroup = (campaign: Campaign) => {
+    if (memberships[campaign.id] !== "approved") return
+    setActiveCampaign(campaign)
+    closeModal()
+    go("campaign-group")
+  }
+  const rankedCenters = nearestCenters(
+    (searchLocation ?? DEFAULT_ORIGIN).position,
+  )
+  const normalizedQuery = normalizeLocation(query)
+  const matchingCenters = rankedCenters.filter((c) =>
+    normalizeLocation(c.name).includes(normalizedQuery),
+  )
+  const filteredCenters =
+    searchLocation || !normalizedQuery ? rankedCenters : []
+  const chooseSearchLocation = (location: SearchLocation) => {
+              onDismiss={() => {
+                if (routeTarget !== null) return
+                setSelected(null)
+                setExpanded(false)
+              }}
+              location={searchLocation}
+              selected={selected}
+              panelHeight={panelHeight}
+              resetKey={mapResetKey}
+              routing={routeTarget !== null}
+              route={routePreview}
+              routeOrigin={routeOrigin}
+              routeFitKey={routeFitKey}
+            />
+          </Suspense>
+          {routeTarget === null && (
+            <div className="map-top">
+              <button
+                aria-label="Voltar ao mapa inicial"
+                onClick={() => {
+                  setSelected(null)
+                  setExpanded(false)
+                  setQuery("")
+                  setMapResetKey((key) => key + 1)
+                }}
+              >
+                <Logo variant="map" />
+              </button>
+              <nav className="map-nav" aria-label="Navegação principal">
+                <button aria-label="Comunidade" onClick={() => go("community")}>
+                  <Image file="03b55.svg" />
+                </button>
+                <button aria-label="Dúvidas" onClick={() => go("faq")}>
+                  <Image file="42b72.svg" />
+                </button>
+                <button aria-label="Meu perfil" onClick={() => go("profile")}>
+                  <Image file="deb48.png" className="nav-avatar" />
+                </button>
+              </nav>
+            </div>
+          )}
+          {routeTarget === null && center && (
+            <section className="center-detail">
+              <button
+                className="center-detail-info"
+                onClick={() => setModal("center-info")}
+                aria-label={`Mais informações sobre ${center.name}`}
+              >
+                <Image file={center.image} alt={center.name} />
+                <h2>{center.name}</h2>
+                <p>{center.address}</p>
+              </button>
+              <div className="center-actions">
+                <button
+                  className="primary"
+                  onClick={() => openRoute(selected!)}
+                >
+                  <Image file="383a8.svg" />
+                  Rotas
+                </button>
+                <button
+                  className={`save ${
+                    saved.includes(selected!) ? "is-saved" : ""
+                  }`}
+                  aria-pressed={saved.includes(selected!)}
+                  onClick={() => setSaved((s) => toggle(s, selected!))}
+                >
+                  <Image file="eda2e.svg" />
+                  {saved.includes(selected!) ? "Salvo" : "Salvar"}
+                </button>
+              </div>
+            </section>
+          )}
+          {routeTarget !== null ? (
+            <RoutePlanner
+              key={routeTarget}
+              destination={centers[routeTarget]}
+              initialOrigin={routeOrigin}
+              route={routePreview}
+              panelRef={panel}
+              onPreview={(route, origin) => {
+                setRoutePreview(route)
+                setRouteOrigin(origin)
+              }}
+              onClose={closeRoute}
+              onRefit={() => setRouteFitKey((key) => key + 1)}
+            />
+          ) : (
+            <section
+              ref={panel}
+              className={`map-sheet ${expanded ? "expanded" : ""}`}
+              aria-busy={searching}
+            >
+              <Search
+                inputRef={mainSearchInput}
+                value={query}
+                onChange={(value) => {
+                  setQuery(value)
+                  setSelected(null)
+                }}
+                onFocus={() => setExpanded(true)}
+                onSubmit={submitLocationSearch}
+                onClear={() => {
+                  setQuery("")
+                  setSelected(null)
+                  setMapResetKey((key) => key + 1)
+                }}
+                busy={searching}
+              />
+              <p
+                id="recife-search-status"
+                className={`location-search-status ${
+                  searchError ? "has-error" : ""
+                }`}
+                role="status"
+              >
+                {searching
+                  ? "Buscando locais em Recife..."
+                  : searchError ||
+                    (searchLocation
+                      ? "Ponto de partida definido · distâncias em linha reta"
+                      : expanded
+                        ? "Busque uma rua, endereço, bairro ou lugar de Recife."
+                        : "Informe seu ponto de partida em Recife.")}
+              </p>
+              {expanded && (
+                <>
+                  {searchResults.length > 0 && (
+                    <div
+                      className="route-address-results map-location-results"
+                      role="group"
+                      aria-label="Locais encontrados em Recife"
+                    >
+                      <p>Selecione seu ponto de partida</p>
+                      {searchResults.map((location, index) => (
+                        <button
+                          key={`${location.name}-${index}`}
+                          onClick={() => chooseSearchLocation(location)}
+                        >
+                          <MapPin
+                            size={18}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong>{location.name}</strong>
+                            <small>{location.address}</small>
+                            {location.precision === "street" && (
+                              <small>
+                                Ponto aproximado da rua · número não localizado
+                              </small>
+                            )}
+                            {location.precision === "neighborhood" && (
+                              <small>Ponto aproximado do bairro</small>
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {searchLocation && (
+                    <div className="map-origin-summary">
+                      <MapPin size={18} aria-hidden="true" />
+                      <div>
+                        <small>Seu ponto de partida</small>
+                        <strong>{searchLocation.name}</strong>
+                        {searchLocation.address && (
+                          <p>{searchLocation.address}</p>
+                        )}
+                        {(searchLocation.precision === "street" ||
+                          searchLocation.precision === "neighborhood") && (
+                          <p>
+                            Localização aproximada; confira o ponto no mapa.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSearchLocation(null)
+                          setSelected(null)
+                          mainSearchInput.current?.focus()
+                          mainSearchInput.current?.select()
+                        }}
+                      >
+                        Alterar
+                      </button>
+                    </div>
+                  )}
+                  {(searchLocation || !normalizedQuery) && (
+                    <h2>
+                      {searchLocation
+                        ? "Centros mais próximos"
+                        : "Perto de você"}
+                    </h2>
+                  )}
+                  {searchLocation && (
+                    <p className="distance-reference">
+                      Entre os centros cadastrados · distância em linha reta
+                    </p>
+                  )}
+                  {!searchLocation && filteredCenters.length > 0 && (
+                    <p className="distance-reference">
+                      Referência: {DEFAULT_ORIGIN.name}, Recife · em linha reta
+                    </p>
+                  )}
+                  {!searching &&
+                    !searchError &&
+                    !searchResults.length &&
+                    centerRows()}
+                  {searchResults.length > 0 && (
+                    <p className="map-search-privacy">
+                      Busca restrita a Recife. A consulta é enviada ao
+                      Nominatim; nenhum cálculo de rota é iniciado até você
+                      confirmar.
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+        </>
+      )}
+      {page === "faq" && (
+        <>
+          {header("Dúvidas")}
+          <div className="faq-content">
+            <h2>
+              Perguntas
+              <br />
+              frequentes
+            </h2>
+            <p className="subtitle">
+              Encontre as respostas para dúvidas frequentes.
+            </p>
+            <section className="faq-list">
+              {questions.map((question, i) => (
+                <div className="faq-item" key={i}>
+                  <button
+                    aria-expanded={openQuestion === i}
+                    onClick={() =>
+                      setOpenQuestion(openQuestion === i ? null : i)
+import { useEffect, useRef, useState } from "react"
+import L from "leaflet"
+import { maplibreGL } from "@maplibre/maplibre-gl-leaflet"
+import { setWorkerUrl } from "maplibre-gl"
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"
+import {
+  centers,
+  INITIAL_MAP_CENTER,
+  nearestCenters,
+  RECIFE_BOUNDS,
+  type SearchLocation,
+} from "../lib/recife"
+import type { DrivingRoute } from "../lib/routing"
+
+// OpenFreeMap's public instance does not require registration or an API key.
+const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
+setWorkerUrl(workerUrl)
+
+type Props = {
+  onSelect: (index: number) => void
+  onDismiss: () => void
+  location: SearchLocation | null
+  selected: number | null
+  panelHeight: number
+  resetKey: number
+  routing?: boolean
+  route?: DrivingRoute | null
+  routeOrigin?: SearchLocation | null
+  routeFitKey?: number
+}
+
+export default function RecifeMap({
+  onSelect,
+  onDismiss,
+  location,
+  selected,
+  panelHeight,
+  resetKey,
+  routing = false,
+  route = null,
+  routeOrigin = null,
+  routeFitKey = 0,
+}: Props) {
+  const container = useRef<HTMLDivElement>(null)
+  const map = useRef<L.Map | null>(null)
+  const markers = useRef<L.Marker[]>([])
+  const locationMarker = useRef<L.Marker | null>(null)
+  const callbacks = useRef({ onSelect, onDismiss })
+  const sheetHeight = useRef(panelHeight)
+  const [tileError, setTileError] = useState(false)
+  const tileLayer = useRef<L.MaplibreGL | null>(null)
+  useEffect(() => {
+    callbacks.current = { onSelect, onDismiss }
+    sheetHeight.current = panelHeight
+  }, [onSelect, onDismiss, panelHeight])
+
+  useEffect(() => {
+    const instance = L.map(container.current!, {
+      center: [...INITIAL_MAP_CENTER],
+      zoom: 13,
+      minZoom: 11,
+      maxZoom: 18,
+      maxBounds: L.latLngBounds([...RECIFE_BOUNDS[0]], [...RECIFE_BOUNDS[1]]),
+      maxBoundsViscosity: 1,
+      zoomControl: false,
+      attributionControl: false,
+      scrollWheelZoom: true,
+      touchZoom: true,
+      bounceAtZoomLimits: false,
+    })
+    map.current = instance
+    tileLayer.current = maplibreGL({
+      style: BASEMAP_STYLE_URL,
+      attributionControl: false,
+      interactive: false,
+    }).addTo(instance)
+    const renderer = tileLayer.current.getMaplibreMap()
+    const onMapError = () => setTileError(true)
+    renderer.on("error", onMapError)
+    L.control
+      .attribution({ prefix: false, position: "bottomleft" })
+      .addAttribution(
+        '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+      )
+      .addTo(instance)
+    L.control
+      .zoom({
+        position: "topright",
+        zoomInTitle: "Aproximar mapa",
+        zoomOutTitle: "Afastar mapa",
+      })
+      .addTo(instance)
+    markers.current = centers.map((center, index) => {
+      const marker = L.marker([...center.position], {
+        icon: L.divIcon({
+          className: "collection-marker",
+          html: '<span class="collection-marker-dot" aria-hidden="true"></span>',
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        }),
+        title: `Ver ${center.name}`,
+        keyboard: true,
+      }).addTo(instance)
+      marker.getElement()?.setAttribute("role", "button")
+      marker.getElement()?.setAttribute("aria-label", `Ver ${center.name}`)
+      marker.on("click", () => callbacks.current.onSelect(index))
+      return marker
+    })
+    const dismiss = () => {
+      if (document.activeElement instanceof HTMLInputElement)
+        document.activeElement.blur()
+      callbacks.current.onDismiss()
+    }
+    instance.on("dragstart click", dismiss)
+    const observer = new ResizeObserver(() =>
+      instance.invalidateSize({ pan: false }),
+    )
+    observer.observe(container.current!)
+    return () => {
+      observer.disconnect()
+      renderer.off("error", onMapError)
+      instance.remove()
+      tileLayer.current = null
+      map.current = null
+      markers.current = []
+      locationMarker.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    const focused = routing || !!location
+    instance.setMinZoom(focused ? 9 : 11)
+    // Keep a chosen origin and its nearest center above the panel; search is Recife-only.
+    instance.setMaxBounds(
+      focused
+        ? []
+        : L.latLngBounds([...RECIFE_BOUNDS[0]], [...RECIFE_BOUNDS[1]]),
+    )
+  }, [routing, location])
+
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    locationMarker.current?.remove()
+    locationMarker.current = null
+    const origin = routing ? routeOrigin : location
+    if (!origin) return
+    locationMarker.current = L.marker([...origin.position], {
+      icon: L.divIcon({
+        className: "searched-location-marker",
+        html: '<span aria-hidden="true"></span>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      }),
+      title: `${origin.name}, Recife`,
+    }).addTo(instance)
+    if (routing) return
+    const nearest = nearestCenters(origin.position)[0]
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    instance.fitBounds(
+      L.latLngBounds([...origin.position], [...nearest.position]),
+      {
+        paddingTopLeft: [44, 110],
+        paddingBottomRight: [
+          44,
+          Math.min(sheetHeight.current + 24, instance.getSize().y * 0.55),
+        ],
+        maxZoom: 14,
+        animate: !reducedMotion,
+      },
+    )
+  }, [location, routing, routeOrigin])
+
+  useEffect(() => {
+    const instance = map.current
+    if (!instance || !route) return
+    const points = route.coordinates.map((point) =>
+      L.latLng(point[0], point[1]),
+    )
+    const bounds = L.latLngBounds(points)
+    const layer = L.layerGroup([
+      L.polyline(points, {
+        color: "#ffffff",
+        weight: 9,
+        opacity: 0.95,
+        interactive: false,
+        className: "route-halo",
+      }),
+      L.polyline(points, {
+        color: "#cc1114",
+        weight: 5,
+        opacity: 1,
+        interactive: false,
+        className: "route-line",
+      }),
+    ]).addTo(instance)
+    instance.fitBounds(bounds, {
+      paddingTopLeft: [40, 105],
+      paddingBottomRight: [
+        40,
+        Math.min(sheetHeight.current + 24, instance.getSize().y * 0.58),
+      ],
+      maxZoom: 16,
+      animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    })
+    return () => {
+      layer.remove()
+    }
+  }, [route, routeFitKey])
+
+  useEffect(() => {
+    markers.current.forEach((marker, index) => {
+      const active = index === selected
+      marker.getElement()?.classList.toggle("is-selected", active)
+      marker.getElement()?.setAttribute("aria-pressed", String(active))
+      marker.setZIndexOffset(active ? 1000 : 0)
+    })
+  }, [selected])
+
+  useEffect(() => {
+    map.current?.setView([...INITIAL_MAP_CENTER], 13, { animate: false })
+  }, [resetKey])
+
+  return (
+    <div
+      className="map-background"
+      style={
+        { "--map-panel-height": `${panelHeight}px` } as React.CSSProperties
+      }
+    >
+      <div
+        className="recife-map"
+        ref={container}
+        role="region"
+        aria-label="Mapa interativo dos hemocentros de Recife"
+      />
+      {tileError && (
+        <div className="map-connection-status" role="status">
+          Não foi possível carregar o mapa agora. Verifique sua conexão e tente
+          novamente.
+          <button
+            onClick={() => {
+              setTileError(false)
+              tileLayer.current
+                ?.getMaplibreMap()
+                .setStyle(BASEMAP_STYLE_URL, { diff: false })
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import {
+  participantCount,
+  type Campaign,
+  type GroupMessage,
+} from "../lib/campaigns"
+
+type Props = {
+  campaign: Campaign
+  messages: GroupMessage[]
+  onBack: () => void
+  onSend: (text: string) => void
+  onOrganizerProfile: () => void
+  onLeave: () => void
+}
+
+export default function CampaignGroup({
+  campaign,
+  messages,
+  onBack,
+  onSend,
+  onOrganizerProfile,
+  onLeave,
+}: Props) {
+  const [expanded, setExpanded] = useState(false)
+  const [draft, setDraft] = useState("")
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const resize = () =>
+      setViewportHeight(viewport?.height ?? window.innerHeight)
+    resize()
+    viewport?.addEventListener("resize", resize)
+    window.addEventListener("resize", resize)
+    return () => {
+      viewport?.removeEventListener("resize", resize)
+      window.removeEventListener("resize", resize)
+    }
+  }, [])
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [messages])
+  useEffect(() => {
+    if (!input.current) return
+    input.current.style.height = "auto"
+    input.current.style.height = `${Math.min(input.current.scrollHeight, 112)}px`
+  }, [draft])
+
+  return (
+    <section
+      className="campaign-group"
+      style={
+        viewportHeight
+          ? { "--group-height": `${viewportHeight}px` } as CSSProperties
+          : undefined
+      }
+      aria-label={`Grupo da campanha ${campaign.name}`}
+    >
+      <header className="group-header">
+        <button className="group-back" onClick={onBack} aria-label="Voltar">
+          <img src="/assets/9130c.svg" alt="" />
+        </button>
+        <img src="/assets/61838.png" alt="" className="group-avatar" />
+        <div className="group-heading">
+          <h1>{campaign.name}</h1>
+          <p>
+            {participantCount(campaign, "approved")} participantes · grupo da
+            campanha
+          </p>
+        </div>
+      </header>
+      <div className="group-demo-notice" id="group-demo-notice">
+        Protótipo · conversa ilustrativa, sem envio a pessoas reais.
+      </div>
+      <section
+        className="group-pinned"
+        aria-label="Informações fixadas da campanha"
+      >
+        <button
+          className="group-pinned-toggle"
+          aria-expanded={expanded}
+          aria-controls="group-pinned-details"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <span className="group-pinned-label">
+            Dados da campanha <span>Fixados</span>
+          </span>
+          <img
+            src="/assets/fd121.svg"
+            alt=""
+            className={expanded ? "is-expanded" : ""}
+          />
+        </button>
+        <p className="group-pinned-address">
+          <span>Local de coleta</span>
+          {campaign.address}
+        </p>
+        {expanded && (
+          <div className="group-pinned-details" id="group-pinned-details">
+            <p>{campaign.description}</p>
+            <p className="muted">
+              Confirme horários e requisitos com o hemocentro. A participação
+              não é um agendamento.
+            </p>
+            <div className="group-info-actions">
+              <button onClick={onOrganizerProfile}>
+                Ver perfil do organizador
+              </button>
+              <button className="group-leave" onClick={onLeave}>
+                Sair do grupo
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+      <div
+        className="group-conversation"
+        ref={log}
+        role="log"
+        aria-label="Mensagens do grupo"
+        aria-live="polite"
+        aria-relevant="additions text"
+        tabIndex={0}
+      >
+        <p className="group-conversation-label">Conversa de demonstração</p>
+        {messages.map((message) => (
+          <article
+            className={`group-bubble ${
+              message.role === "self" ? "group-bubble-self" : ""
+            }`}
+            key={message.id}
+            aria-label={`${
+              message.role === "self" ? "Você" : message.author
+            }, ${message.time}`}
+          >
+            <div className="group-bubble-author">
+              {message.role === "self" ? "Você" : message.author}
+              {message.role === "organizer" && <span>Organizador</span>}
+            </div>
+            <p>{message.text}</p>
+            <time className="group-message-time">{message.time}</time>
+          </article>
+        ))}
+      </div>
+      <form
+        className="group-composer"
+        ref={form}
+        onSubmit={(event) => {
+          event.preventDefault()
+          const text = draft.trim()
+          if (!text) return
+          onSend(text)
+          setDraft("")
+          input.current?.focus()
+        }}
+      >
+        <textarea
+          ref={input}
+          aria-label="Mensagem para o grupo"
+          aria-describedby="group-demo-notice"
+          placeholder="Mensagem para o grupo..."
+          rows={1}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          maxLength={2000}
+          enterKeyHint="send"
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault()
+              form.current?.requestSubmit()
+            }
+          }}
+        />
+        <button
+          className="primary"
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label="Enviar mensagem"
+        >
+          Enviar
+        </button>
+      </form>
+    </section>
+  )
+}
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+@font-face { font-family: 'Dela Gothic One:Regular'; src: url('https://static.figma.com/font/DelaGothicOne-Regular_1') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter:Regular'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter:Medium'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter:Semi Bold'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter:Bold'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter:Extra Bold'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-weight: 800; font-style: normal; font-display: swap; }
+
+@layer base {
+  body { font-family: 'Inter:Regular', sans-serif; color: #111; background: white; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  button, a { cursor: pointer; }
+  button { text-align: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #cc1114; outline-offset: 4px; }
+  input, textarea, select { min-width: 0; }
+}
+.app { min-height: 100dvh; width: 100%; }
+.primary { background: #cc1114; color: white; border-radius: 8px; min-height: 51px; padding: 12px 18px; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 20px; line-height: 27px; display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.primary:hover { background: #b00e12; }
+.text-link { display: block; text-align: center; text-decoration: underline; color: #8c8c8c; font-size: 16px; line-height: 27px; margin: 9px auto 0; }
+.logo { display: block; position: relative; width: 33.37px; height: 44px; color: #cc1114; flex-shrink: 0; }
+.logo img { position: absolute; max-width: none; }
+.logo-cross { left: .14px; top: 0; }
+.logo-d { left: 1.41px; top: 1.39px; }
+.logo-a { left: 1.16px; top: 24.66px; }
+.logo-plus { left: 24.29px; top: 24.49px; }
+.logo-o { left: 23.97px; top: 1.23px; }
+.logo-text { position: absolute; top: 26.53px; left: 0; text-transform: uppercase; font-family: 'Dela Gothic One:Regular', sans-serif; font-size: 10.561px; line-height: 25.741px; font-weight: 400; white-space: nowrap; }
+.logo-welcome { width: 38.53px; height: 50px; color: black; }
+.logo-welcome .logo-cross { left: 0; }
+.logo-welcome .logo-d { left: 1.47px; top: 1.62px; }
+.logo-welcome .logo-a { left: 1.19px; top: 28.68px; }
+.logo-welcome .logo-plus { left: 28.07px; top: 28.48px; }
+.logo-welcome .logo-o { left: 27.71px; top: 1.43px; }
+.logo-welcome .logo-text { top: 31.18px; font-size: 11.543px; line-height: 28.136px; }
+.logo-map { width: 38px; height: 50px; }
+.logo-map .logo-cross { left: .16px; }
+.logo-map .logo-d { left: 1.54px; top: 1.52px; }
+.logo-map .logo-a { left: 1.27px; top: 26.96px; }
+.logo-map .logo-plus { left: 26.54px; top: 26.77px; }
+.logo-map .logo-o { left: 26.2px; top: 1.34px; }
+.logo-map .logo-text { top: 29px; font-size: 11.543px; line-height: 28.136px; }
+.logo-splash { width: 131px; height: 174px; color: #f8f8f8; }
+.logo-splash .logo-cross { left: 0; }
+.logo-splash .logo-d { left: 5px; top: 5.5px; }
+.logo-splash .logo-a { left: 4.04px; top: 97.5px; }
+.logo-splash .logo-plus { left: 95.45px; top: 96.82px; }
+.logo-splash .logo-o { left: 94.2px; top: 4.86px; }
+.logo-splash .logo-text { top: 106px; font-size: 39.246px; line-height: 95.663px; }
+.splash { background: #cc1114; min-height: 100dvh; width: 100%; display: grid; place-items: center; }
+.onboarding { min-height: 100dvh; padding: 74px 0 54px; display: flex; flex-direction: column; align-items: center; }
+.onboarding-logo { margin-bottom: 59px; }
+.donation-illustration { width: 398px; max-width: 100%; height: auto; aspect-ratio: 398 / 397; object-fit: cover; }
+.welcome-copy { width: 100%; padding: 0 31px 0 32px; margin-top: -3px; }
+.welcome-copy h1 { font-family: 'Inter:Extra Bold', sans-serif; font-weight: 800; font-size: 39.246px; line-height: 40px; }
+.welcome-copy p { font-size: 20px; line-height: 25px; color: #525252; margin: 3px 0 17px; }
+.welcome-copy .primary { width: 100%; }
+.auth { padding-bottom: 0; }
+.auth .onboarding-logo { margin-bottom: 16px; }
+.auth-form { background: #070707; border-radius: 32px 32px 0 0; margin-top: -18px; padding: 32px 21px; width: calc(100% - 54px); min-height: 355px; }
+.auth-form h1 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 20px; line-height: 27px; text-align: center; color: #f5f5f5; margin-bottom: 25px; }
+.auth-input { background: #111; border: 1.5px solid #2b2b2b; border-radius: 8px; height: 64px; display: flex; align-items: center; gap: 18px; padding: 16px; margin-bottom: 14px; }
+.auth-input img { flex-shrink: 0; }
+.auth-input input { color: #f5f5f5; width: 100%; font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 16px; background: transparent; outline: none; }
+.auth-input input::placeholder { color: #525252; }
+.auth-form .primary { width: 100%; }
+.auth-form .text-link { color: #525252; }
+.page-map { height: 100dvh; position: relative; overflow: hidden; }
+.map-background { position: absolute; inset: 0; z-index: 0; }
+.map-loading { position: absolute; inset: 0; display: grid; place-items: center; background: #e7eeeb; color: #77736d; font-size: 14px; }
+.recife-map { width: 100%; height: 100%; background: #e7eeeb; z-index: 0; font-family: 'Inter:Regular', sans-serif; }
+.recife-map .leaflet-gl-layer { pointer-events: none; }
+.recife-map .leaflet-top.leaflet-right { top: calc(96px + env(safe-area-inset-top)); right: 10px; }
+.recife-map .leaflet-bottom.leaflet-left { bottom: calc(var(--map-panel-height, 140px) + 8px); }
+.recife-map .leaflet-control-attribution { border-radius: 4px; font-size: 10px; background: #fffffff0; }
+.recife-map .leaflet-control-zoom { border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px #0002; }
+.recife-map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; color: #525252; }
+.collection-marker { display: grid; place-items: center; border: 0; background: transparent; }
+.collection-marker-dot { display: block; width: 31px; height: 31px; border: 5px solid white; border-radius: 50%; background: #e33438; box-shadow: 0 2px 5px #0004; }
+.collection-marker-dot::after { content: ''; display: block; width: 9px; height: 9px; background: white; border-radius: 50%; margin: 6px; }
+.collection-marker.is-selected .collection-marker-dot { background: #cc1114; box-shadow: 0 0 0 6px #cc111433, 0 2px 5px #0004; }
+.searched-location-marker { display: grid; place-items: center; background: #2678c82b; border-radius: 50%; border: 1px solid #2678c855; }
+.searched-location-marker span { width: 12px; height: 12px; border-radius: 50%; background: #2678c8; border: 2px solid white; box-shadow: 0 1px 4px #0004; }
+.map-connection-status { position: absolute; left: 20px; right: 76px; top: calc(102px + env(safe-area-inset-top)); padding: 12px; background: white; border-radius: 12px; box-shadow: 0 2px 10px #0002; font-size: 13px; line-height: 19px; z-index: 1; }
+.map-connection-status button { color: #cc1114; text-decoration: underline; display: block; min-height: 44px; }
+.map-top { position: absolute; left: 24px; right: 23px; top: calc(30px + env(safe-area-inset-top)); display: flex; align-items: start; justify-content: space-between; pointer-events: none; z-index: 4; }
+.map-top > * { pointer-events: auto; }
+.map-nav { background: white; height: 50px; padding: 3px 4px 3px 13px; border-radius: 32px; display: flex; align-items: center; gap: 14px; box-shadow: 0 0 6.6px #0004; }
+.map-nav button { display: grid; place-items: center; min-width: 32px; min-height: 44px; }
+.nav-avatar { width: 44px; height: 44px; border-radius: 50%; }
+.map-sheet { position: absolute; left: 23px; right: 23px; bottom: 0; padding: 25px 23px calc(16px + env(safe-area-inset-bottom)); background: white; border-radius: 32px 32px 0 0; box-shadow: 0 0 32px #0004; z-index: 3; }
+.map-sheet.expanded { height: min(46dvh, 420px); min-height: 0; max-height: 55dvh; padding-top: 25px; overflow-y: auto; overscroll-behavior: contain; }
+.search { height: 64px; background: #e8e8e8; border: 1.5px solid #dadada; border-radius: 8px; display: flex; align-items: center; gap: 18px; padding: 16px; }
+.search img { flex-shrink: 0; }
+.search input { width: 100%; font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 16px; line-height: 27px; background: transparent; border: 0; }
+.search input::placeholder { color: #aeaeae; }
+.search-submit { flex: 0 0 44px; width: 44px; height: 44px; margin: -10px; display: grid; place-items: center; }
+.search-submit:disabled { opacity: .5; }
+.search-clear { flex: 0 0 32px; height: 44px; text-align: center; font-size: 24px; color: #77736d; margin-right: -10px; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.location-search-status { color: #77736d; font-size: 12px; line-height: 17px; margin-top: 9px; }
+.location-search-status.has-error { color: #b00e12; }
+.distance-reference { color: #77736d; font-size: 12px; line-height: 18px; margin: -12px 0 16px; }
+.nearest-label { color: #cc1114; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 11px; line-height: 16px; }
+.map-location-results { margin-top: 16px; }
+.map-origin-summary { display: flex; align-items: flex-start; gap: 10px; background: #fff4f1; border: 1px solid #f1dfd9; border-radius: 14px; padding: 13px; margin-top: 15px; }
+.map-origin-summary > svg { color: #b51013; flex-shrink: 0; margin-top: 3px; }
+.map-origin-summary > div { min-width: 0; flex: 1; }
+.map-origin-summary small { color: #ac746b; font-size: 10px; line-height: 16px; }
+.map-origin-summary strong { display: block; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; line-height: 19px; overflow-wrap: anywhere; }
+.map-origin-summary p { font-size: 11px; line-height: 17px; color: #8a847f; margin-top: 3px; overflow-wrap: anywhere; }
+.map-origin-summary > button { min-height: 44px; color: #a10f12; font-size: 11px; text-decoration: underline; flex-shrink: 0; }
+.map-search-privacy { font-size: 11px; line-height: 17px; color: #8a847f; margin-top: 12px; }
+.map-sheet > h2 { font-family: 'Inter:Semi Bold', sans-serif; font-size: 20px; font-weight: 600; line-height: 27px; margin: 20px 0; }
+.center-list { display: grid; gap: 14px; }
+.center-row { display: flex; gap: 16px; width: 100%; align-items: center; }
+.center-row > img { width: 64px; height: 64px; object-fit: cover; flex-shrink: 0; }
+.center-text { min-width: 0; flex: 1; }
+.center-name { font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 16px; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.center-meta { font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 16px; line-height: 27px; color: #aeaeae; display: flex; align-items: center; gap: 14px; }
+.center-meta img { flex-shrink: 0; }
+.center-detail { position: absolute; top: calc(103px + env(safe-area-inset-top)); left: 23px; right: 23px; background: white; border-radius: 32px; padding: 21px 21px 17px; box-shadow: 0 0 32px #0004; max-height: calc(54dvh - 123px); min-height: 0; overflow-y: auto; z-index: 2; overscroll-behavior: contain; }
+.center-detail-info { width: 100%; }
+.center-detail-info > img { width: 100%; height: 98px; object-fit: cover; border-radius: 16px; }
+.center-detail h2 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 20px; line-height: 27px; margin: 12px 2px 6px; }
+.center-detail p { font-size: 15px; line-height: 19px; color: #9e9e9e; margin: 0 2px 20px; }
+.center-actions { display: flex; gap: 22px; }
+.center-actions > button { flex: 1; border-radius: 16px; min-height: 58px; font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 17.5px; line-height: 23.625px; padding: 12px 8px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.route-map-header { position: absolute; top: calc(30px + env(safe-area-inset-top)); left: 23px; right: 23px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 4; pointer-events: none; }
+.route-map-back { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; background: white; border-radius: 16px; box-shadow: 0 2px 12px #0002; font-size: 14px; color: #525252; pointer-events: auto; }
+.route-mode { background: #fff; color: #a10f12; padding: 9px 12px; border-radius: 12px; box-shadow: 0 2px 12px #0001; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 12px; }
+.route-panel { position: absolute; bottom: 0; left: 16px; right: 16px; max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px 22px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: white; box-shadow: 0 0 32px #0003; z-index: 3; }
+.route-destination > span { color: #9b8b81; font-size: 10px; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
+.route-destination h1 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 16px; line-height: 22px; margin-top: 3px; }
+.route-destination > p { color: #8a847f; font-size: 12px; line-height: 18px; margin-top: 4px; }
+.route-stage-title { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px; }
+.route-stage-subtitle { font-size: 13px; line-height: 20px; color: #8a847f; margin-top: 5px; }
+.route-destination-compact { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee8e2; }
+.route-destination-compact h2 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; line-height: 19px; margin-top: 3px; }
+.route-address-results { border: 1px solid #e9e4de; border-radius: 14px; overflow: hidden; }
+.route-address-results > p { padding: 10px 12px; background: #f5f3f0; color: #8a847f; font-size: 11px; }
+.route-address-results > button { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 13px 12px; min-height: 60px; border-top: 1px solid #eee8e2; }
+.route-address-results > button:hover { background: #fff7f5; }
+.route-address-results > button > span { min-width: 0; overflow-wrap: anywhere; }
+.route-address-results svg { color: #a49185; flex-shrink: 0; margin-top: 2px; }
+.route-address-results strong, .route-address-selected strong { display: block; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; line-height: 19px; }
+.route-address-results small, .route-address-selected small { display: block; font-size: 11px; line-height: 17px; color: #8a847f; margin-top: 2px; }
+.route-address-selected { display: flex; align-items: flex-start; gap: 10px; background: #fff4f1; border: 1px solid #f4dfd9; border-radius: 12px; padding: 12px; color: #a10f12; }
+.route-address-selected > svg { flex-shrink: 0; margin-top: 2px; }
+.route-address-selected > span { min-width: 0; overflow-wrap: anywhere; }
+.route-address-selected small:first-child { color: #ac746b; margin: 0 0 3px; }
+.route-transport-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 16px; }
+.route-transport-modes > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 76px; padding: 9px 2px; border: 1px solid #eee8e2; border-radius: 12px; background: #f7f5f2; color: #8a847f; }
+.route-transport-modes > button.is-active { border-color: #d92b2e; background: #fff0ed; color: #b51013; }
+.route-transport-modes > button > span { font-size: 10px; line-height: 13px; text-align: center; }
+.route-transport-modes > button svg { flex-shrink: 0; }
+.route-external-mode { background: #f6f4f1; border: 1px solid #e9e4de; border-radius: 14px; padding: 15px; margin-top: 16px; font-size: 13px; line-height: 20px; }
+.route-external-mode > strong { display: block; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; }
+.route-external-mode > p { color: #8a847f; margin-top: 8px; }
+.route-origin-editor { display: grid; gap: 11px; margin-top: 18px; }
+.route-origin-label { color: #525252; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; }
+.route-origin-search { display: flex; align-items: center; min-height: 52px; background: #f3f2f0; border: 1px solid #e4dfd9; border-radius: 12px; padding-left: 14px; }
+.route-origin-search > input { min-width: 0; flex: 1; background: transparent; font-size: 16px; line-height: 24px; padding: 12px 0; }
+.route-origin-search > button { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; }
+.route-origin-search > button:disabled { opacity: .4; cursor: not-allowed; }
+.route-origin-options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.route-origin-options button { min-height: 44px; color: #b51013; font-size: 12px; text-decoration: underline; }
+.route-origin-options button:disabled { color: #aaa; cursor: not-allowed; }
+.route-origin-confirmed { font-size: 12px; color: #a10f12; line-height: 19px; }
+.route-privacy { font-size: 11px; line-height: 17px; color: #8a847f; }
+.route-calculate { width: 100%; font-size: 16px; }
+.route-calculate:disabled { background: #e6e1dc; color: #a8a098; cursor: not-allowed; }
+.route-metrics { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; }
+.route-metrics > strong { font-family: 'Inter:Bold', sans-serif; font-weight: 700; color: #b51013; font-size: 30px; line-height: 36px; }
+.route-metrics > span { font-size: 14px; color: #525252; }
+.route-estimate { font-size: 11px; line-height: 17px; color: #8a847f; margin-top: 4px; }
+.route-origin-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding-top: 12px; border-top: 1px solid #eee8e2; font-size: 13px; }
+.route-origin-summary > span { min-width: 0; overflow-wrap: anywhere; }
+.route-origin-summary small { display: block; color: #8a847f; font-size: 11px; }
+.route-origin-summary button { color: #b51013; font-size: 12px; text-decoration: underline; min-height: 44px; flex-shrink: 0; }
+.route-refit { width: 100%; min-height: 44px; font-size: 13px; padding: 10px 12px; }
+.route-directions { border-top: 1px solid #eee8e2; margin-top: 14px; padding-top: 4px; }
+.route-directions summary { cursor: pointer; color: #525252; font-size: 13px; padding: 12px 0; min-height: 44px; }
+.route-directions ol { counter-reset: route-step; }
+.route-directions li { counter-increment: route-step; display: grid; grid-template-columns: 20px 1fr; gap: 0 9px; padding: 12px 0; border-bottom: 1px solid #f0ece7; font-size: 13px; line-height: 20px; }
+.route-directions li::before { content: counter(route-step); color: #b51013; font-size: 11px; padding-top: 1px; }
+.route-directions li > small { grid-column: 2; color: #8a847f; font-size: 11px; }
+.route-status { color: #8a847f; font-size: 12px; line-height: 19px; margin-top: 14px; }
+.route-error { background: #fff2ef; border: 1px solid #f4d6d1; color: #9b2424; padding: 14px; border-radius: 12px; margin-top: 14px; font-size: 13px; line-height: 20px; }
+.route-error strong { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; display: block; margin-bottom: 4px; }
+.route-fallback { display: block; text-align: center; margin-top: 14px; font-size: 14px; }
+.route-provider { font-size: 10px; line-height: 16px; color: #9b9388; margin-top: 12px; }
+.route-provider a { text-decoration: underline; }
+@media (min-width: 720px) {
+  .route-panel { left: auto; right: 32px; width: 390px; max-height: calc(100dvh - 120px); border-radius: 28px 28px 0 0; }
+}
+.save { color: #9e9e9e; background: #f0f0f0; }
+.save.is-saved { color: #cc1114; background: #ffeded; }
+.page-header { height: 87px; border-bottom: 1px solid #d9d9d9; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 23px 0 24px; }
+.page-header h1 { font-family: 'Inter:Extra Bold', sans-serif; font-weight: 800; font-size: 20px; line-height: 38px; }
+.page-header > :last-child { justify-self: end; }
+.back { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 25px; color: #525252; }
+.faq-content { padding: 35px 23px 50px; }
+.faq-content > h2 { font-family: 'Inter:Extra Bold', sans-serif; font-weight: 800; font-size: 39.246px; line-height: 38px; }
+.subtitle { font-size: 20px; line-height: 25px; color: #525252; margin: 13px 0 33px; }
+.faq-list { padding: 17px 27px; background: #f5f5f5; border-radius: 32px; }
+.faq-item { border-bottom: 1px solid #d9d9d9; }
+.faq-item:last-child { border: 0; }
+.faq-item > button { min-height: 55px; width: 100%; display: flex; align-items: center; gap: 32px; padding: 8px 0; font-size: 15px; line-height: 19px; color: #2b2b2b; }
+.faq-item img { flex-shrink: 0; }
+.faq-item > p { padding: 0 0 15px 56px; font-size: 14px; line-height: 21px; color: #525252; }
+.dao-card { display: flex; align-items: center; gap: 18px; padding: 18px 21px; margin-top: 31px; border-radius: 32px; width: 100%; box-shadow: 0 0 13.1px #00000026; }
+.dao-card img { flex-shrink: 0; }
+.dao-card span { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 20px; line-height: 25px; }
+.profile-summary { text-align: center; padding-top: 38px; }
+.profile-avatar { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; }
+.profile-summary > h2 { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 20px; line-height: 38px; margin-top: 9px; }
+.profile-stats { display: flex; align-items: center; justify-content: center; gap: 18px; color: #77736d; font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 16px; line-height: 25px; }
+.profile-stats span { display: flex; align-items: center; gap: 10px; }
+.profile-menu { padding: 0 18px; margin-top: 39px; }
+.profile-menu > button { width: 100%; min-height: 70px; border-bottom: 1px solid #d9d9d9; padding: 16px 3px; display: flex; align-items: center; justify-content: space-between; font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 20px; line-height: 38px; gap: 8px; }
+.community-content { padding: 30px 23px; }
+.community-map { width: 100%; margin-top: 26px; display: block; border-radius: 32px; overflow: hidden; }
+.community-map img { width: 100%; height: 317px; object-fit: cover; }
+.community-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 23px 5px 24px; }
+.community-heading h2 { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 20px; line-height: 27px; }
+.new-campaign { color: #cc1114; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; line-height: 19px; padding: 4px 0 4px 8px; }
+.campaign-grid { display: grid; gap: 13px; margin-left: -1px; }
+.campaign-card { position: relative; border-radius: 24px; box-shadow: 0 1px 7.2px #00000021; padding: 15px 12px 14px; min-height: 164px; }
+.campaign-main { width: 100%; display: block; }
+.campaign-banner { height: 64px; border: 1px solid #dbdbdb; border-radius: 24px; position: relative; overflow: hidden; }
+.campaign-banner > img { width: 100%; height: 100%; object-fit: cover; }
+.participants { position: absolute; right: 3px; top: 5px; height: 54px; padding: 5px 4px 5px 10px; border-radius: 32px; background: #2b2b2b; display: flex; align-items: center; gap: 6px; }
+.participants > span { font-family: 'Inter:Medium', sans-serif; font-weight: 500; font-size: 14px; line-height: 15px; color: white; text-align: right; }
+.participant-avatars { display: flex; padding-left: 38px; }
+.participant-avatars img { width: 44px; height: 44px; margin-left: -24px; }
+.participant-avatars img:first-child { z-index: 3; }
+.participant-avatars img:nth-child(2) { z-index: 2; }
+.campaign-main h3 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 16px; line-height: 15px; margin-top: 13px; padding-right: 68px; }
+.campaign-main p { font-size: 13px; line-height: 19px; color: #9e9e9e; margin-top: 5px; padding-right: 85px; }
+.campaign-membership-status { display: block; color: #8a5300; font-size: 11px; line-height: 17px; margin-top: 6px; padding-right: 65px; }
+.campaign-membership-status.is-member { color: #a10f12; }
+.campaign-save { position: absolute; right: 17px; bottom: 19px; width: 53px; height: 53px; border-radius: 14.481px; background: #cc1114; display: grid; place-items: center; }
+.campaign-save[aria-pressed=true] { background: #8c0a0e; }
+.saved-dot { position: absolute; right: 8px; top: 8px; background: white; width: 6px; height: 6px; border-radius: 50%; }
+.pending-campaigns { margin-top: 28px; }
+.pending-campaigns h2 { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 20px; }
+.pending-campaigns article { padding: 18px; background: #f5f5f5; border-radius: 16px; margin-top: 12px; }
+.pending-campaigns span { display: block; color: #8a5300; font-size: 13px; margin-top: 8px; }
+.modal { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 48px); padding: 24px; border: none; border-radius: 24px; background: white; color: #111; box-shadow: 0 16px 70px #0004; }
+.modal::backdrop { background: #0007; backdrop-filter: blur(3px); }
+.modal-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.modal-heading h2 { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px; }
+.modal-heading button { font-size: 30px; line-height: 28px; min-width: 32px; text-align: center; }
+.dialog-content { display: grid; gap: 16px; font-size: 15px; line-height: 23px; }
+.dialog-content h3 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 17px; }
+.dialog-cover { width: 100%; height: 140px; object-fit: cover; border-radius: 16px; }
+.dialog-form { display: grid; gap: 18px; font-size: 15px; line-height: 23px; }
+.dialog-form > label:not(.consent) { display: grid; gap: 6px; }
+.dialog-form input:not([type=checkbox]), .dialog-form textarea, .dialog-form select, .chat input { background: #f5f5f5; border: 1px solid #d9d9d9; padding: 12px; border-radius: 8px; width: 100%; }
+.dialog-form textarea { resize: vertical; }
+.consent, .toggle { display: flex; align-items: start; gap: 12px; }
+.consent input { margin-top: 5px; }
+.toggle { justify-content: space-between; }
+.toggle input { width: 20px; height: 20px; accent-color: #cc1114; flex-shrink: 0; }
+.muted { font-size: 13px; line-height: 20px; color: #77736d; }
+.public-profile { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.public-profile h3 { font-family: 'Inter:Bold', sans-serif; font-size: 20px; font-weight: 700; }
+.favorite-campaign { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #ddd; }
+.secondary { border: 1px solid #d9d9d9; padding: 14px; border-radius: 8px; text-align: center; }
+.organizer { display: flex; align-items: center; gap: 12px; text-decoration: underline; }
+.organizer img { width: 44px; height: 44px; }
+.chat { display: grid; gap: 16px; }
+.chat-messages { display: flex; flex-direction: column; gap: 12px; max-height: 40dvh; overflow-y: auto; }
+.chat-messages p { padding: 12px; border-radius: 16px; max-width: 90%; overflow-wrap: anywhere; font-size: 15px; }
+.chat-incoming { background: #f0f0f0; align-self: start; }
+.chat-outgoing { background: #cc1114; color: white; align-self: end; }
+.chat form { display: flex; gap: 8px; }
+.chat form .primary { font-size: 16px; }
+.campaign-join { display: grid; gap: 14px; }
+.campaign-join > p { color: #525252; }
+.join-pending { background: #fff8e8; color: #785015; border: 1px solid #efdeb8; padding: 16px; border-radius: 14px; }
+.join-pending strong { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; display: block; margin-bottom: 6px; }
+.join-demo { display: grid; gap: 10px; padding: 16px; border: 1px dashed #d9d9d9; border-radius: 14px; }
+.join-demo > span { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #77736d; }
+.join-demo p { color: #77736d; font-size: 13px; line-height: 20px; }
+.join-demo .primary { font-size: 16px; }
+.join-approved { color: #a10f12; }
+.page-campaign-group { height: 100dvh; overflow: hidden; }
+.campaign-group { width: 100%; height: var(--group-height, 100dvh); display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: #f4f2ef; }
+.group-header { display: flex; align-items: center; gap: 12px; min-height: 86px; padding: calc(16px + env(safe-area-inset-top)) 20px 16px 8px; background: white; border-bottom: 1px solid #e9e6e2; }
+.group-back { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; }
+.group-avatar { width: 44px; height: 44px; object-fit: cover; border-radius: 15px; flex-shrink: 0; }
+.group-heading { min-width: 0; }
+.group-heading h1 { font-family: 'Inter:Bold', sans-serif; font-weight: 700; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.group-heading p { color: #77736d; font-size: 12px; line-height: 18px; margin-top: 2px; }
+.group-demo-notice { background: #fff6f4; color: #92605c; font-size: 11px; line-height: 16px; text-align: center; padding: 8px 20px; border-bottom: 1px solid #f2e4e0; }
+.group-pinned { background: white; padding: 12px 20px 14px; border-bottom: 1px solid #e7e3dd; max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain; }
+.group-pinned-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px; }
+.group-pinned-label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 13px; color: #333; }
+.group-pinned-label > span { background: #fff0ed; color: #b51013; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; line-height: 18px; border-radius: 5px; padding: 1px 6px; }
+.group-pinned-toggle > img { transform: rotate(90deg); flex-shrink: 0; }
+.group-pinned-toggle > img.is-expanded { transform: rotate(-90deg); }
+.group-pinned-address { font-size: 13px; line-height: 19px; color: #525252; margin-top: 4px; }
+.group-pinned-address > span { color: #8a847f; font-size: 11px; display: block; }
+.group-pinned-details { display: grid; gap: 14px; padding-top: 16px; font-size: 14px; line-height: 21px; }
+.group-info-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; border-top: 1px solid #eee8e2; padding-top: 4px; }
+.group-info-actions button { min-height: 44px; color: #525252; font-size: 13px; text-decoration: underline; }
+.group-info-actions button.group-leave { color: #b51013; }
+.group-conversation { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; scroll-padding: 18px; }
+.group-conversation-label { flex-shrink: 0; align-self: center; background: #e9e5df; padding: 5px 12px; border-radius: 7px; font-size: 11px; color: #827c74; line-height: 17px; margin-bottom: 3px; }
+.group-bubble { flex-shrink: 0; align-self: flex-start; max-width: min(88%, 620px); background: white; padding: 10px 13px 7px; border-radius: 4px 16px 16px; box-shadow: 0 1px 2px #442a1610; }
+.group-bubble-self { align-self: flex-end; background: #ffe7e4; border-radius: 16px 4px 16px 16px; }
+.group-bubble-author { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: 12px; line-height: 18px; color: #a81215; margin-bottom: 4px; }
+.group-bubble-author > span { color: #9b9388; font-family: 'Inter:Regular', sans-serif; font-weight: 400; font-size: 10px; }
+.group-bubble > p { font-size: 14px; line-height: 21px; color: #34302d; white-space: pre-wrap; overflow-wrap: anywhere; }
+.group-message-time { display: block; text-align: right; font-size: 10px; line-height: 15px; color: #9b8b81; margin-top: 3px; }
+.group-composer { display: flex; align-items: flex-end; gap: 10px; background: white; border-top: 1px solid #e7e3dd; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.group-composer textarea { flex: 1; min-width: 0; resize: none; min-height: 46px; max-height: 112px; background: #f5f4f2; border: 1px solid #e9e5df; border-radius: 16px; font-size: 16px; line-height: 22px; padding: 11px 14px; }
+.group-composer textarea::placeholder { color: #a39a91; }
+.group-composer .primary { min-height: 46px; font-size: 14px; line-height: 22px; border-radius: 14px; padding: 12px 15px; }
+.group-composer .primary:disabled { background: #e6e1dc; color: #a8a098; cursor: not-allowed; }
+@media (min-width: 720px) {
+  .group-header { padding-left: 3vw; padding-right: 4vw; }
+  .group-pinned { padding-left: 4vw; padding-right: 4vw; max-height: 30dvh; }
+  .group-conversation { padding-left: 6vw; padding-right: 6vw; }
+  .group-composer { padding-left: 6vw; padding-right: 6vw; }
+}
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 13px 20px; border-radius: 12px; background: #111; color: white; font-size: 14px; z-index: 10; box-shadow: 0 4px 24px #0004; }
+.empty { font-size: 14px; line-height: 22px; color: #77736d; padding: 12px 0; }
+@media (min-width: 720px) {
+  .onboarding { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 90px 1fr; padding: 48px 7vw 70px; gap: 24px 5vw; align-content: center; }
+  .onboarding-logo { grid-column: 1 / -1; justify-self: center; margin: 0; }
+  .donation-illustration { width: 100%; max-height: 560px; object-fit: contain; }
+  .welcome-copy { padding: 0; margin: 0; }
+  .welcome-copy h1 { margin-bottom: 14px; }
+  .auth .onboarding-logo { margin: 0; }
+  .auth-form { width: 100%; margin: 0; border-radius: 32px; padding: 40px 30px; }
+  .map-sheet { left: auto; right: 32px; width: 380px; }
+  .map-sheet.expanded { height: auto; max-height: calc(100dvh - 120px); min-height: 400px; }
+  .center-detail { left: 32px; right: auto; width: min(420px, calc(100vw - 464px)); max-height: calc(100dvh - 135px); }
+  .faq-content { padding: 48px 7vw; display: grid; grid-template-columns: 1fr 1fr; column-gap: 7vw; align-content: start; }
+  .faq-content h2, .faq-content .subtitle, .dao-card { grid-column: 1; }
+  .faq-list { grid-column: 2; grid-row: 1 / 5; }
+  .dao-card { margin-top: 12px; align-self: start; }
+  .profile-summary { padding-top: 60px; }
+  .profile-menu { margin: 50px 12vw; }
+  .community-content { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 32px; padding: 32px 5vw; }
+  .community-content > .search { grid-column: 1 / -1; }
+  .community-map { grid-column: 1; grid-row: 2 / 5; margin: 0; height: min(640px, 70dvh); }
+  .community-map img { height: 100%; }
+  .community-heading { grid-column: 2; margin: 0; }
+  .campaign-grid, .pending-campaigns { grid-column: 2; align-content: start; }
+}
+@media (max-height: 760px) and (max-width: 719px) {
+  .onboarding { padding-top: 30px; }
+  .onboarding-logo { margin-bottom: 20px; }
+  .donation-illustration { width: min(340px, 90vw); }
+  .center-detail { min-height: 0; max-height: calc(54dvh - 115px); top: calc(95px + env(safe-area-inset-top)); }
+  .map-sheet.expanded { min-height: 0; height: 46dvh; max-height: 55dvh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .primary, .save, .campaign-save { transition: background-color 150ms; }
+  .modal[open] { animation: appear 150ms ease-out; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

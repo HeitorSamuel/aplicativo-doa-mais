@@ -1,0 +1,12 @@
+{
+  "description": "A blood donation app helps donors find donation information, navigate key services, and take action to support people in need.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "language": "pt-BR",
+  "title": "Dôa+"
+}

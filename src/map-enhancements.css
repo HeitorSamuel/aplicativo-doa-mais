@@ -1,0 +1,59 @@
+.map-location-controls { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.map-location-controls > * { pointer-events: auto; }
+.locate-me { position: absolute; right: 10px; top: calc(196px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--ui-accent); box-shadow: 0 2px 10px #0002; }
+.locate-me:disabled { opacity: .6; cursor: progress; }
+.map-point-legend { position: absolute; left: 24px; top: calc(94px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 5px; padding: 8px 11px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px #0001; pointer-events: none; font-size: calc(0.625rem * var(--font-scale, 1)); line-height: calc(1rem * var(--font-scale, 1)); }
+.map-point-legend > span { display: flex; align-items: center; gap: 7px; }
+.app:has(.center-detail) .map-point-legend { display: none; }
+.app:has(.map-connection-status) .map-point-legend { display: none; }
+.map-point-legend svg { color: #a3263e; fill: #a3263e; }
+.legend-center { width: 12px; height: 12px; border-radius: 50%; background: #cc1114; border: 2px solid white; box-shadow: 0 0 0 1px #cc1114; margin: 0 2px; }
+.current-location-marker { display: grid; place-items: center; background: #2678c82b; border-radius: 50%; border: 1px solid #2678c855; }
+.current-location-marker > span { display: block; width: 15px; height: 15px; background: #2678c8; border: 3px solid white; border-radius: 50%; box-shadow: 0 1px 4px #0004; }
+.campaign-venue-marker { display: grid; place-items: center; }
+.campaign-venue-marker > span { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: #a3263e; color: white; border: 3px solid white; box-shadow: 0 2px 8px #0004; }
+.campaign-venue-marker > span::after { content: ''; position: absolute; bottom: -4px; right: -4px; width: 10px; height: 10px; border: 2px solid white; border-radius: 50%; background: #888; }
+.map-location-summary { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.125rem * var(--font-scale, 1)); margin: 12px 0 0; }
+.map-location-summary > svg { flex-shrink: 0; margin-top: 2px; }
+.map-location-summary > div { flex: 1; min-width: 0; }
+.map-location-summary strong { display: block; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: calc(0.8125rem * var(--font-scale, 1)); line-height: calc(1.25rem * var(--font-scale, 1)); }
+.map-location-summary small { display: block; color: var(--muted-ink); font-size: calc(0.6875rem * var(--font-scale, 1)); line-height: calc(1.0625rem * var(--font-scale, 1)); margin-top: 2px; }
+.map-location-summary.location-ready { border-color: #23815b; background: color-mix(in srgb, var(--surface) 95%, #23815b); }
+.map-location-summary.location-ready > svg { color: #23815b; }
+.map-location-summary:is(.location-denied, .location-unavailable, .location-timeout, .location-unsupported) { border-color: #986419; }
+.location-status-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 5px; }
+.location-status-actions button { min-height: 40px; text-decoration: underline; color: var(--ui-accent); font-size: calc(0.75rem * var(--font-scale, 1)); }
+.location-status-dismiss { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 44px; color: var(--muted-ink); margin: -8px -8px 0 0; }
+.location-permission-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; color: var(--ui-accent); background: var(--notice-bg); }
+.location-permission .primary { font-size: calc(1rem * var(--font-scale, 1)); }
+.location-permission .primary:disabled { opacity: .6; cursor: progress; }
+.donation-guidance { display: grid; gap: 18px; border-top: 1px solid var(--ui-border); padding-top: 20px; margin-top: 4px; }
+.donation-guidance-section h4 { display: flex; gap: 9px; align-items: center; font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: calc(0.9375rem * var(--font-scale, 1)); }
+.donation-guidance-section h4 svg { color: var(--ui-accent); flex-shrink: 0; }
+.donation-guidance-section ul { list-style: disc; padding-left: 24px; display: grid; gap: 8px; margin-top: 9px; }
+.donation-guidance-section li { color: var(--ink); font-size: calc(0.875rem * var(--font-scale, 1)); line-height: calc(1.375rem * var(--font-scale, 1)); }
+.donation-guidance-note { display: flex; align-items: flex-start; gap: 9px; padding: 13px; background: var(--notice-bg); border: 1px solid var(--ui-border); border-radius: 12px; }
+.donation-guidance-note > svg { color: var(--ui-accent); flex-shrink: 0; margin-top: 2px; }
+.donation-guidance-note p { color: var(--muted-ink); font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.1875rem * var(--font-scale, 1)); }
+.donation-guidance-note a { text-decoration: underline; color: var(--ui-accent); }
+.venue-intro { display: flex; align-items: center; gap: 12px; background: var(--surface-alt); border-radius: 16px; padding: 16px; color: #a3263e; font-size: calc(0.875rem * var(--font-scale, 1)); }
+.venue-intro svg { flex-shrink: 0; }
+.venue-schedule { display: flex; align-items: flex-start; gap: 12px; background: var(--notice-bg); border: 1px solid var(--ui-border); padding: 16px; border-radius: 14px; }
+.venue-schedule > svg { flex-shrink: 0; color: var(--ui-accent); margin-top: 2px; }
+.venue-schedule p { color: var(--muted-ink); font-size: calc(0.8125rem * var(--font-scale, 1)); line-height: calc(1.3125rem * var(--font-scale, 1)); margin-top: 5px; }
+.campaign-venues-list { margin-top: 24px; border-top: 1px solid var(--ui-border); padding-top: 16px; }
+.campaign-venues-list h3 { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: calc(1rem * var(--font-scale, 1)); line-height: calc(1.375rem * var(--font-scale, 1)); }
+.campaign-venues-list > p { font-size: calc(0.6875rem * var(--font-scale, 1)); line-height: calc(1.125rem * var(--font-scale, 1)); color: var(--muted-ink); margin: 5px 0 12px; }
+.campaign-venues-list > button { display: flex; align-items: center; gap: 12px; min-height: 72px; width: 100%; border-bottom: 1px solid var(--ui-border); }
+.campaign-venues-list > button > svg { flex-shrink: 0; color: #a3263e; }
+.campaign-venues-list > button > span { flex: 1; }
+.campaign-venues-list strong, .campaign-venues-list small { display: block; }
+.campaign-venues-list strong { font-family: 'Inter:Semi Bold', sans-serif; font-weight: 600; font-size: calc(0.875rem * var(--font-scale, 1)); line-height: calc(1.375rem * var(--font-scale, 1)); }
+.campaign-venues-list small { color: var(--muted-ink); font-size: calc(0.75rem * var(--font-scale, 1)); line-height: calc(1.1875rem * var(--font-scale, 1)); }
+.app[data-simple='true'] .locate-me { top: calc(290px + env(safe-area-inset-top)); }
+.app[data-simple='true'] .map-point-legend { top: calc(184px + env(safe-area-inset-top)); }
+.app[data-simple='true'] .donation-guidance-section li { font-size: calc(1.125rem * var(--font-scale, 1)); line-height: calc(1.75rem * var(--font-scale, 1)); }
+.app[data-contrast='high'] :is(.locate-me, .map-point-legend, .campaign-venue-marker > span, .donation-guidance-note, .venue-schedule) { border: 2px solid var(--ink); }
+.app[data-theme='dark'] :is(.map-point-legend svg, .campaign-venues-list > button > svg, .venue-intro) { color: #ff9a9e; }
+.app[data-contrast='high'] .campaign-venue-marker > span { background: var(--surface); color: var(--ink); }
+.app[data-contrast='high'] :is(.map-point-legend svg, .campaign-venues-list > button > svg, .venue-intro) { color: var(--ink); }

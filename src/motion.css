@@ -1,0 +1,201 @@
+/* Motion stays on UI surfaces, never on Leaflet's positioned map layers. */
+.app {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --motion-fast: 180ms;
+  --motion-enter: 420ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-motion='normal'] {
+    & :is(button:not(.splash), a) {
+      transition:
+        scale var(--motion-fast) var(--motion-ease),
+        background-color var(--motion-fast) ease,
+        color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease;
+    }
+
+    & :is(button:not(.splash):not(:disabled), a):active {
+      scale: .96;
+      transition-duration: 80ms;
+    }
+
+    & :is(.search, .auth-input, .route-origin-search, .group-composer textarea) {
+      transition: border-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    & :is(.search, .auth-input, .route-origin-search):focus-within {
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 12%, transparent);
+    }
+
+    & .splash .logo {
+      animation:
+        doa-logo-reveal 650ms var(--motion-ease) backwards,
+        doa-heartbeat 700ms 750ms ease-in-out;
+    }
+
+    & .splash .logo-plus {
+      animation: doa-plus-reveal 600ms 250ms var(--motion-ease) backwards;
+    }
+
+    & :is(.onboarding-logo, .page-header, .group-header, .map-top, .route-map-header) {
+      animation: doa-header-enter 440ms var(--motion-ease) backwards;
+    }
+
+    & .donation-illustration {
+      animation: doa-rise 650ms 90ms var(--motion-ease) backwards;
+    }
+
+    & .welcome-copy > * {
+      animation: doa-rise 520ms var(--motion-ease) backwards;
+    }
+
+    & .welcome-copy > :nth-child(1) { animation-delay: 160ms; }
+    & .welcome-copy > :nth-child(2) { animation-delay: 230ms; }
+    & .welcome-copy > :nth-child(3) { animation-delay: 300ms; }
+    & .welcome-copy > :nth-child(4) { animation-delay: 360ms; }
+
+    & :is(.auth-form, .map-sheet, .route-panel) {
+      animation: doa-sheet-enter 480ms var(--motion-ease) backwards;
+    }
+
+    & :is(.center-detail, .faq-content, .profile-summary, .community-content) {
+      animation: doa-rise var(--motion-enter) var(--motion-ease) backwards;
+    }
+
+    & :is(.center-list > *, .campaign-grid > *, .profile-menu > button, .faq-item) {
+      animation: doa-rise 360ms var(--motion-ease) backwards;
+    }
+
+    & :is(.center-list, .campaign-grid, .profile-menu, .faq-list) > :nth-child(2) { animation-delay: 45ms; }
+    & :is(.center-list, .campaign-grid, .profile-menu, .faq-list) > :nth-child(3) { animation-delay: 90ms; }
+    & :is(.center-list, .campaign-grid, .profile-menu, .faq-list) > :nth-child(n+4) { animation-delay: 135ms; }
+
+    & :is(
+      .faq-item > p, .group-pinned-details, .route-address-results,
+      .route-address-selected, .map-origin-summary, .route-stage-title,
+      .route-metrics, .route-external-mode, .join-pending, .join-approved
+    ) {
+      animation: doa-rise 280ms var(--motion-ease) backwards;
+    }
+
+    & .modal[open] {
+      animation: doa-dialog-enter 320ms var(--motion-ease) backwards;
+    }
+
+    & .modal[open]::backdrop {
+      animation: doa-fade 240ms ease-out backwards;
+    }
+
+    & .toast {
+      /* Individual translate preserves the toast's horizontal centering transform. */
+      animation: doa-rise 320ms var(--motion-ease) backwards;
+    }
+
+    & :is(.group-bubble, .chat-outgoing) {
+      transform-origin: bottom left;
+      animation: doa-message-enter 280ms var(--motion-ease) backwards;
+    }
+
+    & :is(.group-bubble-self, .chat-outgoing) { transform-origin: bottom right; }
+
+    & :is(.save.is-saved > img, .campaign-save[aria-pressed='true'] > img, .saved-dot) {
+      animation: doa-confirm 320ms var(--motion-ease);
+    }
+
+    & .collection-marker.is-selected .collection-marker-dot {
+      animation: doa-confirm 360ms var(--motion-ease);
+    }
+
+    & :is(.group-pinned-toggle > img, .faq-item > button > img) {
+      transition: transform 240ms var(--motion-ease);
+    }
+
+    & .faq-item > button[aria-expanded='true'] > img { transform: rotate(90deg); }
+
+    & .settings-switch {
+      justify-content: flex-start;
+      transition: background-color 200ms ease, border-color 200ms ease;
+    }
+
+    & .settings-switch > span {
+      transition: transform 240ms var(--motion-ease), background-color 200ms ease;
+    }
+
+    & .settings-switch.is-on > span { transform: translateX(15px); }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .app[data-motion='normal'] :is(.primary, .secondary, .save, .campaign-save, .map-nav > button):not(:disabled):hover {
+      scale: 1.025;
+    }
+    .app[data-motion='normal'] :is(.primary, .secondary, .save, .campaign-save, .map-nav > button):not(:disabled):active {
+      scale: .96;
+    }
+  }
+
+  @media (max-width: 719px) {
+    /* Reveal the card within its own bounds instead of translating its
+       bottom below the viewport solely during the entrance. */
+    .app[data-motion='normal'] .onboarding.auth .auth-form {
+      animation-name: doa-auth-enter;
+      transform-origin: bottom;
+    }
+  }
+}
+
+@keyframes doa-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes doa-rise {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes doa-header-enter {
+  from { opacity: 0; translate: 0 -10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes doa-sheet-enter {
+  from { opacity: 0; translate: 0 36px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes doa-auth-enter {
+  from { opacity: 0; scale: 1 .96; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes doa-logo-reveal {
+  from { opacity: 0; scale: .78; translate: 0 12px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes doa-plus-reveal {
+  from { opacity: 0; transform: rotate(-45deg) scale(.5); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+@keyframes doa-heartbeat {
+  0%, 100% { scale: 1; }
+  25% { scale: 1.055; }
+  45% { scale: 1; }
+  65% { scale: 1.03; }
+}
+@keyframes doa-dialog-enter {
+  from { opacity: 0; translate: 0 20px; scale: .97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes doa-message-enter {
+  from { opacity: 0; translate: 0 9px; transform: scale(.96); }
+  to { opacity: 1; translate: 0 0; transform: scale(1); }
+}
+@keyframes doa-confirm {
+  0%, 100% { scale: 1; }
+  45% { scale: 1.18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

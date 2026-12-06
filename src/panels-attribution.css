@@ -1,0 +1,88 @@
+/* Reuse the existing theme tokens; no changes to map paint or sheet gestures. */
+.app[data-theme] .route-transport-modes > button {
+  color: var(--muted-ink);
+  background: var(--surface-alt);
+  border-color: var(--ui-border);
+}
+.app[data-theme] .route-transport-modes > button.is-active {
+  color: var(--ui-accent);
+  background: var(--notice-bg);
+  border-color: var(--ui-accent);
+}
+.app[data-theme] .route-transport-modes > button > span { color: inherit; }
+.app .light-map-card:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+/* Existing accordion styles are outside the collapsed-sheet text correction. */
+.app[data-font-scale] :is(summary, .group-pinned-label, .faq-item > button > span) {
+  font-family: 'Inter:Semi Bold', sans-serif;
+  font-size: calc(.875rem * var(--font-scale));
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .01em;
+  color: var(--ink);
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.app[data-simple='true'] :is(summary, .group-pinned-label, .faq-item > button > span) {
+  font-size: calc(1.125rem * var(--font-scale));
+}
+.app[data-font-scale] summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.app[data-font-scale] .donation-guidance-section summary h4 { font: inherit; color: inherit; }
+.app[data-font-scale] :is(.group-pinned-toggle, .faq-item > button) {
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Text only: bar, grip, arrow and expanded-state styles stay in their originals. */
+.app[data-font-scale] .draggable-sheet.is-collapsed .map-sheet-handle-label {
+  font-family: 'Inter:Medium', sans-serif;
+  font-size: calc(.8125rem * var(--font-scale));
+  font-weight: 500;
+  letter-spacing: .015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-ink);
+}
+
+.app[data-theme] .recife-map .leaflet-bottom.leaflet-left {
+  left: 12px;
+  bottom: calc(var(--map-panel-height, 144px) + 24px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 24px);
+}
+.app[data-theme] .recife-map .leaflet-control-attribution {
+  float: none;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted-ink);
+  font-family: 'Inter:Medium', sans-serif;
+  font-size: calc(.6875rem * var(--font-scale));
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: .01em;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app[data-theme] .recife-map .leaflet-control-attribution a {
+  color: var(--ui-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (min-width: 720px) {
+  .app[data-theme] .recife-map .leaflet-bottom.leaflet-left {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: calc(100% - 436px);
+  }
+}

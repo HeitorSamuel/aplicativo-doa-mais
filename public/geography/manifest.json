@@ -1,0 +1,36 @@
+{
+  "version": "20261115_080022_pt",
+  "generatedAt": "2026-11-20T21:35:24.813Z",
+  "counts": {
+    "place": 6983,
+    "street": 10148,
+    "public-space": 634,
+    "neighborhood": 136
+  },
+  "total": 17901,
+  "sources": [
+    {
+      "name": "OpenStreetMap via OpenFreeMap/OpenMapTiles",
+      "url": "https://tiles.openfreemap.org/planet/20261115_080022_pt/{z}/{x}/{y}.pbf",
+      "license": "ODbL 1.0",
+      "licenseUrl": "https://www.openstreetmap.org/copyright",
+      "zoom": 14
+    },
+    {
+      "name": "Limite municipal OSM: Recife, relação 303585",
+      "url": "https://www.openstreetmap.org/relation/303585",
+      "license": "ODbL 1.0"
+    }
+  ],
+  "municipalPortal": {
+    "url": "https://dados.recife.pe.gov.br/",
+    "status": "timeout-during-investigation",
+    "imported": false
+  },
+  "limitations": [
+    "Snapshot cartográfico, não cadastro completo ou oficial. Não há garantia de todas as vielas, quadras, estabelecimentos ou números.",
+    "Contexto de bairro é o rótulo OSM mais próximo, não delimitação oficial nem endereço postal confirmado.",
+    "Polígonos oficiais dos bairros/quadras não incorporados: portal indisponível; espelho comunitário sem licença expressa não redistribuído.",
+    "Geometrias derivadas de tiles z14 são generalizadas. Números de imóveis não são inferidos por proximidade."
+  ]
+}

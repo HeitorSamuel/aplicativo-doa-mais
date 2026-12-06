@@ -1,0 +1,312 @@
+@property --safe-top { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-right { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-bottom { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-left { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+@layer base {
+  :root {
+    --device-safe-top: env(safe-area-inset-top, 0px);
+    --device-safe-right: env(safe-area-inset-right, 0px);
+    --device-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --device-safe-left: env(safe-area-inset-left, 0px);
+    --safe-top: max(var(--device-safe-top), var(--preview-safe-top, 0px));
+    --safe-right: max(var(--device-safe-right), var(--preview-safe-right, 0px));
+    --safe-bottom: max(var(--device-safe-bottom), var(--preview-safe-bottom, 0px));
+    --safe-left: max(var(--device-safe-left), var(--preview-safe-left, 0px));
+    scroll-padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+  /* The Make iframe gets zero from the OS even when its host draws a device
+     bezel. Reserve a preview-only edge zone, not a claimed hardware inset. */
+  @media (orientation: portrait) and (max-width: 600px) {
+    :root[data-make-device-preview] {
+      --preview-safe-top: 64px;
+      --preview-safe-bottom: 32px;
+      --map-header-gap: 8px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
+    :root[data-make-device-preview] {
+      --preview-safe-left: 48px;
+      --preview-safe-right: 48px;
+      --preview-safe-bottom: 24px;
+    }
+  }
+}
+
+/* Keep the map full bleed; only its overlays use the safe rectangle. */
+.app[data-theme] .map-top {
+  top: calc(var(--map-header-gap, 30px) + var(--safe-top));
+  left: calc(24px + var(--safe-left));
+  right: calc(23px + var(--safe-right));
+}
+.app[data-theme] .route-map-header {
+  top: calc(var(--map-header-gap, 30px) + var(--safe-top));
+  left: calc(23px + var(--safe-left));
+  right: calc(23px + var(--safe-right));
+}
+/* These coordinates already include safe-top, measured by useMapClearance. */
+.app[data-theme] .map-location-controls > :is(.locate-me, .map-legend-toggle) {
+  top: var(--map-rail-top, 96px);
+}
+.app[data-theme] .locate-me { right: calc(76px + var(--safe-right)); }
+.app[data-theme] .map-legend-toggle { left: calc(24px + var(--safe-left)); }
+.app[data-theme] .recife-map .leaflet-top.leaflet-right {
+  top: calc(var(--map-rail-top, 96px) - 10px);
+  right: calc(10px + var(--safe-right));
+}
+.app[data-theme] .map-point-legend {
+  --map-legend-top: calc(var(--map-rail-top, 96px) + 52px);
+  top: var(--map-legend-top);
+  left: calc(24px + var(--safe-left));
+  max-width: calc(100% - 48px - var(--safe-left) - var(--safe-right));
+  max-height: max(44px, calc(100% - var(--safe-bottom) - var(--map-legend-top) - 8px));
+  overflow-y: auto;
+}
+.app[data-simple='true'] .locate-me { right: calc(120px + var(--safe-right)); }
+.app[data-simple='true'] .map-legend-toggle { left: calc(82px + var(--safe-left)); }
+.app[data-simple='true'] .map-point-legend { --map-legend-top: calc(var(--map-header-bottom, 174px) + 12px); }
+.app[data-theme][data-map-rail-reflow='true'] .map-legend-toggle { left: calc(24px + var(--safe-left)); }
+.app[data-theme][data-map-rail-reflow='true'] .map-point-legend { --map-legend-top: calc(var(--map-rail-top, 96px) + 52px); }
+.app[data-theme][data-map-rail-reflow='true']:not([data-map-compact-side='true']) .leaflet-control-attribution {
+  max-height: 4.5rem;
+  overflow: auto;
+}
+.app[data-theme][data-map-horizontal-zoom='true'] .leaflet-control-zoom { display: flex; }
+.app[data-theme][data-map-horizontal-zoom='true'] .locate-me { right: calc(120px + var(--safe-right)); }
+.app[data-simple='true']:is([data-map-rail-reflow='true'], [data-font-scale='150'], [data-font-scale='200']) .map-nav {
+  display: flex;
+  gap: 4px;
+}
+.app[data-simple='true']:is([data-map-rail-reflow='true'], [data-font-scale='150'], [data-font-scale='200']) .map-nav > button {
+  flex: 1 1 auto;
+  min-width: 44px;
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .app[data-simple='true'] .map-top { flex-wrap: nowrap; }
+  .app[data-simple='true'] .map-nav { flex: 1; min-width: 0; }
+}
+.app[data-theme] .draggable-sheet {
+  left: calc(16px + var(--safe-left));
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+}
+.app[data-theme] .light-map-card {
+  left: calc(24px + var(--safe-left));
+  right: calc(24px + var(--safe-right));
+  max-height: max(72px, calc(100dvh - var(--map-clearance, 200px) - var(--map-panel-height, 144px) - var(--safe-bottom) - 48px));
+}
+.app[data-theme] .route-module-loading {
+  left: calc(16px + var(--safe-left));
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+}
+.app[data-theme] .map-connection-status {
+  --map-warning-bottom: calc(var(--map-panel-height, 144px) + var(--map-credit-space, 0px) + 24px + var(--safe-bottom));
+  left: calc(16px + var(--safe-left));
+  right: calc(76px + var(--safe-right));
+  bottom: var(--map-warning-bottom);
+  max-height: max(44px, calc(100% - var(--map-clearance, 200px) - var(--map-warning-bottom)));
+}
+.app[data-theme] .recife-map .leaflet-bottom.leaflet-left {
+  left: calc(12px + var(--safe-left));
+  bottom: calc(var(--map-panel-height, 144px) + 24px + var(--safe-bottom));
+  max-width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+}
+
+/* Use a separate map column when stacking the panel and map notes would
+   leave too little height to scroll the panel. */
+.app[data-theme][data-map-compact-side='true'] {
+  --map-header-gap: 12px;
+  --compact-sheet-width: min(390px, calc((100% - var(--safe-left) - var(--safe-right)) * .54));
+  --compact-map-column: calc(100% - var(--safe-left) - var(--safe-right) - var(--compact-sheet-width) - 48px);
+  --compact-note-height: max(44px, calc((100dvh - var(--map-rail-top) - 72px - var(--safe-bottom)) / 2));
+}
+.app[data-theme][data-map-compact-side='true'] :is(.draggable-sheet, .map-sheet.floating-search-sheet) {
+  left: auto;
+  right: calc(24px + var(--safe-right));
+  width: var(--compact-sheet-width);
+}
+.app[data-theme][data-map-compact-side='true'] .recife-map .leaflet-bottom.leaflet-left {
+  bottom: calc(12px + var(--safe-bottom));
+  max-width: var(--compact-map-column);
+}
+.app[data-theme][data-map-compact-side='true'] .leaflet-control-attribution {
+  max-height: max(44px, calc(100dvh - var(--map-clearance) - var(--safe-bottom) - 12px));
+  overflow: auto;
+}
+.app[data-theme][data-map-compact-side='true'] .map-point-legend {
+  max-width: var(--compact-map-column);
+}
+.app[data-theme][data-map-compact-side='true'] .light-map-card {
+  --light-card-top: calc(var(--map-clearance) + 8px);
+  top: var(--light-card-top);
+  right: auto;
+  width: var(--compact-map-column);
+  max-height: calc(100% - var(--light-card-top) - var(--safe-bottom) - 16px);
+}
+.app[data-theme][data-map-compact-side='true']:has(.map-point-legend) .light-map-card {
+  --light-card-top: calc(var(--map-rail-top) + var(--compact-note-height) + 60px);
+}
+.app[data-theme][data-map-compact-side='true']:has(.map-point-legend, .map-connection-status) :is(.leaflet-control-attribution, .map-point-legend) {
+  max-height: var(--compact-note-height);
+}
+.app[data-theme][data-map-compact-side='true'] .map-connection-status {
+  top: calc(var(--map-clearance) + 2px);
+  bottom: auto;
+  right: auto;
+  max-width: var(--compact-map-column);
+  max-height: var(--compact-note-height);
+}
+.app[data-theme]:is([data-map-compact-side='true'], [data-map-rail-reflow='true']) .draggable-sheet:not(.is-collapsed) .sheet-header {
+  padding-left: 8px;
+}
+
+.app[data-theme] .modal {
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  width: min(560px, calc(100% - 32px - var(--safe-left) - var(--safe-right)));
+  max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+}
+.app[data-theme] .page-header {
+  padding-top: calc(10px + var(--safe-top));
+  padding-left: calc(24px + var(--safe-left));
+  padding-right: calc(23px + var(--safe-right));
+}
+.app[data-theme] .page-header > button { min-height: 44px; }
+.app[data-theme] .audio-toolbar {
+  padding-top: calc(8px + var(--safe-top));
+  padding-left: calc(16px + var(--safe-left));
+  padding-right: calc(16px + var(--safe-right));
+}
+.app[data-theme]:has(> .audio-toolbar) .page-header { padding-top: 10px; }
+.app[data-theme] .profile-summary {
+  padding-left: calc(20px + var(--safe-left));
+  padding-right: calc(20px + var(--safe-right));
+}
+.app[data-theme] .profile-menu {
+  padding-left: calc(18px + var(--safe-left));
+  padding-right: calc(18px + var(--safe-right));
+  padding-bottom: var(--safe-bottom);
+}
+.app[data-theme] .faq-content {
+  padding-left: calc(23px + var(--safe-left));
+  padding-right: calc(23px + var(--safe-right));
+  padding-bottom: calc(50px + var(--safe-bottom));
+}
+.app[data-theme] .community-content {
+  padding-left: calc(23px + var(--safe-left));
+  padding-right: calc(23px + var(--safe-right));
+  padding-bottom: calc(30px + var(--safe-bottom));
+}
+.app[data-theme] .group-header {
+  padding-top: calc(16px + var(--safe-top));
+  padding-left: calc(8px + var(--safe-left));
+  padding-right: calc(20px + var(--safe-right));
+}
+.app[data-theme]:has(> .audio-toolbar) .group-header { padding-top: 16px; }
+.app[data-theme] .group-demo-notice {
+  padding-left: calc(20px + var(--safe-left));
+  padding-right: calc(20px + var(--safe-right));
+}
+.app[data-theme] .group-pinned,
+.app[data-theme] .group-conversation {
+  padding-left: calc(20px + var(--safe-left));
+  padding-right: calc(20px + var(--safe-right));
+}
+.app[data-theme] .group-composer {
+  padding-left: calc(16px + var(--safe-left));
+  padding-right: calc(16px + var(--safe-right));
+  padding-bottom: calc(12px + var(--safe-bottom));
+}
+.app[data-theme][data-font-scale='100'] .campaign-group {
+  /* Preserve the pinned toggle (48px plus its padding) and a usable log,
+     even when the group must scroll along with the surrounding page. */
+  grid-template-rows: auto auto minmax(76px, auto) minmax(96px, 1fr) auto;
+}
+.app[data-theme] .group-composer > button { flex-shrink: 0; }
+.app[data-theme] .toast {
+  left: calc(50% + (var(--safe-left) - var(--safe-right)) / 2);
+  max-width: calc(100vw - 32px - var(--safe-left) - var(--safe-right));
+  pointer-events: none;
+}
+.app[data-theme][data-map-compact-side='true'] > .toast {
+  left: calc(12px + var(--safe-left));
+  transform: none;
+  max-width: var(--compact-map-column);
+}
+.app { --onboarding-top: 74px; }
+.app[data-theme] .onboarding {
+  padding-top: calc(var(--onboarding-top) + var(--safe-top));
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  padding-bottom: calc(54px + var(--safe-bottom));
+}
+.app[data-theme]:has(> .audio-toolbar) .onboarding { padding-top: var(--onboarding-top); }
+.app[data-theme] .splash {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  :root[data-make-device-preview] .app[data-theme]:not(:has(> .audio-toolbar)) .onboarding {
+    padding-top: max(var(--onboarding-top), calc(var(--safe-top) + 12px));
+  }
+}
+@media (max-width: 719px) {
+  /* The viewport minimum already supplies spare space when welcome fits.
+     Only reserve the safe inset after its last action when space is tight. */
+  .app[data-theme] .onboarding:not(.auth) { padding-bottom: var(--safe-bottom); }
+  .app[data-theme] .onboarding.auth { padding-bottom: 0; }
+  .app[data-theme] .auth-form { padding-bottom: var(--safe-bottom); }
+  /* Credentials keep their illustration and controls; don't force dead
+     space above or below them into the mobile viewport. */
+  .app[data-theme] .auth-form:not(.signup-profile) { min-height: 0; padding-top: 16px; }
+  .app[data-theme] .auth-form:not(.signup-profile) > h1 { margin-bottom: 8px; }
+  .app[data-theme] .faq-content { padding-bottom: var(--safe-bottom); }
+}
+@media (max-height: 760px) and (max-width: 719px) {
+  .app { --onboarding-top: 30px; }
+}
+@media (max-width: 360px) {
+  .app[data-theme] .map-top {
+    left: calc(16px + var(--safe-left));
+    right: calc(16px + var(--safe-right));
+  }
+}
+@media (min-width: 720px) {
+  .app { --onboarding-top: 48px; }
+  .app[data-theme] :is(.draggable-sheet, .map-sheet.floating-search-sheet) {
+    left: auto;
+    right: calc(24px + var(--safe-right));
+    max-width: calc(100% - 40px - var(--safe-left) - var(--safe-right));
+  }
+  .app[data-theme] .recife-map .leaflet-bottom.leaflet-left {
+    bottom: calc(12px + var(--safe-bottom));
+    max-width: calc(100% - 436px - var(--safe-left) - var(--safe-right));
+  }
+  .app[data-theme] .onboarding {
+    padding-left: calc(7vw + var(--safe-left));
+    padding-right: calc(7vw + var(--safe-right));
+    padding-bottom: calc(70px + var(--safe-bottom));
+  }
+  .app[data-theme] .faq-content {
+    padding-left: calc(7vw + var(--safe-left));
+    padding-right: calc(7vw + var(--safe-right));
+    padding-bottom: calc(48px + var(--safe-bottom));
+  }
+  .app[data-theme] .community-content {
+    padding-left: calc(5vw + var(--safe-left));
+    padding-right: calc(5vw + var(--safe-right));
+    padding-bottom: calc(32px + var(--safe-bottom));
+  }
+  .app[data-theme] .group-header {
+    padding-left: calc(3vw + var(--safe-left));
+    padding-right: calc(4vw + var(--safe-right));
+  }
+  .app[data-theme] .group-pinned {
+    padding-left: calc(4vw + var(--safe-left));
+    padding-right: calc(4vw + var(--safe-right));
+  }
+  .app[data-theme] :is(.group-conversation, .group-composer) {
+    padding-left: calc(6vw + var(--safe-left));
+    padding-right: calc(6vw + var(--safe-right));
+  }
+}
