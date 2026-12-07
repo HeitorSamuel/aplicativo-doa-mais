@@ -8,7 +8,7 @@ export type PlacePhoto = {
 }
 
 const cinVisit: PlacePhoto[] = [1, 2].map((number) => ({
-  src: `/assets/places/cin-visit-${number}.webp`,
+  src: `${import.meta.env.BASE_URL}assets/places/cin-visit-${number}.webp`,
   alt:
     number === 1
       ? "Visita institucional ao Centro de Informática da UFPE"
@@ -23,7 +23,7 @@ const cinVisit: PlacePhoto[] = [1, 2].map((number) => ({
 }))
 
 const imported = (file: string, name: string): PlacePhoto => ({
-  src: `/assets/${file}`,
+  src: `${import.meta.env.BASE_URL}assets/${file}`,
   alt: `Fachada de ${name}`,
   caption:
     "Foto já presente no protótipo original. Data e autoria não informadas no arquivo importado.",
@@ -37,7 +37,7 @@ export const placePhotos: Record<string, PlacePhoto[]> = {
   ihene: [
     imported("aa379.png", "Ihene"),
     {
-      src: "/assets/places/ihene-unidade_central.webp",
+      src: `${import.meta.env.BASE_URL}assets/places/ihene-unidade_central.webp`,
       alt: "Fachada verde da unidade central do Ihene, apresentada no site da instituição",
       caption:
         "Unidade central apresentada pelo Ihene. Fotografia institucional; não informa horários de atendimento.",
@@ -48,7 +48,7 @@ export const placePhotos: Record<string, PlacePhoto[]> = {
   "cin-ufpe": cinVisit,
   "ufpe-campus": [
     {
-      src: "/assets/places/ufpe-cac.webp",
+      src: `${import.meta.env.BASE_URL}assets/places/ufpe-cac.webp`,
       alt: "Entrada do Centro de Artes e Comunicação no campus Recife da UFPE",
       caption:
         "Centro de Artes e Comunicação · campus Recife. Referência visual do campus, não o ponto de uma coleta.",
@@ -61,7 +61,8 @@ export const placePhotos: Record<string, PlacePhoto[]> = {
     cinVisit[0],
   ],
   unicap: [1, 2, 3].map((number) => ({
-    src: `/assets/places/unicap-${number}.webp`,
+    // Unicap
+    src: `${import.meta.env.BASE_URL}assets/places/unicap-${number}.webp`,
     alt:
       number === 1
         ? "Salão da Unicap durante campanha de coleta do Hemope em 2022"
@@ -73,7 +74,8 @@ export const placePhotos: Record<string, PlacePhoto[]> = {
     sourceUrl: "https://portal.unicap.br/-/doacao-sangue-unicap-2022-hemope",
   })),
   "alepe-anexo-ii": [1, 2].map((number) => ({
-    src: `/assets/places/alepe-${number}.webp`,
+    // Alepe
+    src: `${import.meta.env.BASE_URL}assets/places/alepe-${number}.webp`,
     alt:
       number === 1
         ? "Atendimento na campanha Doar para Salvar da Alepe"

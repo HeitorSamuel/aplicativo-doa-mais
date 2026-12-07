@@ -83,7 +83,7 @@ export default function CampaignGroup({
     >
       <header className="group-header">
         <button className="group-back" onClick={onBack} aria-label="Voltar">
-          <img src="/assets/9130c.svg" alt="" />
+          <img src={`${import.meta.env.BASE_URL}assets/9130c.svg`} alt="" />
         </button>
         {lightMode || !photo ? (
           <span className="group-avatar group-avatar-light">

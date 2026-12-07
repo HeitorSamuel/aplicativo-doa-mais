@@ -88,7 +88,7 @@ import {
   type JoinStatus,
 } from "./lib/campaigns"
 
-const assets = "/assets"
+const assets = `${import.meta.env.BASE_URL}assets`
 const RecifeMap = lazy(() => import("./components/RecifeMap"))
 const AppSettings = lazy(() => import("./components/AppSettings"))
 const CampaignGroup = lazy(() => import("./components/CampaignGroup"))

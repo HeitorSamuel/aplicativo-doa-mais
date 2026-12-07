@@ -279,7 +279,7 @@ export default function RoutePlanner({
     <>
       <div className="route-map-header">
         <button className="route-map-back" onClick={onClose}>
-          <img src="/assets/9130c.svg" alt="" />
+          <img src={`${import.meta.env.BASE_URL}assets/9130c.svg`} alt="" />
           Voltar ao mapa
         </button>
         <span className="route-mode">
