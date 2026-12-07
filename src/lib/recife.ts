@@ -23,7 +23,7 @@ export const DEFAULT_ORIGIN: SearchLocation = {
 export const centers = [
   {
     name: "Hemope - Fundação de Hematologia e Hemoterapia de Pernambuco",
-    image: "f33da.png",
+    image: "f33da.jpg",
     galleryId: "hemope",
     stars: "ce589.svg",
     address: "R. Joaquim Nabuco, 171 - Graças, Recife - PE, 52011-000",

@@ -32,10 +32,10 @@ const imported = (file: string, name: string): PlacePhoto => ({
 })
 
 export const placePhotos: Record<string, PlacePhoto[]> = {
-  hemope: [imported("f33da.png", "Hemope")],
-  hemato: [imported("2f6f7.png", "Banco de Sangue Hemato")],
+  hemope: [imported("f33da.jpg", "Hemope")],
+  hemato: [imported("2f6f7.jpg", "Banco de Sangue Hemato")],
   ihene: [
-    imported("aa379.png", "Ihene"),
+    imported("aa379.jpg", "Ihene"),
     {
       src: `${import.meta.env.BASE_URL}assets/places/ihene-unidade_central.webp`,
       alt: "Fachada verde da unidade central do Ihene, apresentada no site da instituição",

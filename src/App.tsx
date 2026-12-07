@@ -731,7 +731,7 @@ export default function App() {
           </div>
           {!preferences.lightMode && (
             <Image
-              file="f116f.png"
+              file="f116f.jpg"
               alt="Profissional de saúde acompanhando uma doação de sangue"
               className="donation-illustration"
             />
